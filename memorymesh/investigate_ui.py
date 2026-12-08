@@ -14,9 +14,11 @@ from .engine import Memory
 
 GEMINI_WAIT_SECONDS = 15
 LOCAL_WAIT_SECONDS = 90
+RESULT_REVISION = 3
 _worker = ThreadPoolExecutor(max_workers=2, thread_name_prefix="incident-agent")
 
 TOOL_LABEL = {
+    "plan_query": "Interpreted your question",
     "list_facts": "Listed tracked facts",
     "current_state": "Checked current state",
     "value_at": "Checked what was in effect",
@@ -36,6 +38,7 @@ class Investigation:
     notice: str | None = None
     label: str = "Agent"
     selection: tuple[str, str, bool] = ("", "", False)
+    revision: int = RESULT_REVISION
 
 
 @st.cache_data(ttl=3, show_spinner=False)
@@ -109,7 +112,13 @@ def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool 
     selection = (provider, model, use_agent)
     state_key = f"investigation_result_{key}"
     result: Investigation | None = st.session_state.get(state_key)
-    if result and (result.memory.evidence != mem.evidence or result.memory.policy != mem.policy or result.selection != selection or go):
+    if result and (
+        getattr(result, "revision", 0) != RESULT_REVISION
+        or result.memory.evidence != mem.evidence
+        or result.memory.policy != mem.policy
+        or result.selection != selection
+        or go
+    ):
         if result.cloud:
             result.cloud.cancel()
         st.session_state.pop(state_key, None)
@@ -155,6 +164,8 @@ def _pending_agent(future: Future[agent.AgentResult], deadline: float, label: st
 
 def _show_answer(result: agent.AgentResult) -> None:
     st.caption(result.provider)
+    if "(query planning)" in result.provider:
+        st.caption("The local model chooses the query type. The answers below come directly from the checked records.")
     if result.notice:
         st.info(result.notice)
     if result.error:

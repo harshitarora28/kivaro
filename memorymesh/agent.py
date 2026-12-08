@@ -303,6 +303,8 @@ def _run_ollama(
     client: Callable[[list[dict], list[dict]], dict] | None = None,
 ) -> AgentResult:
     model = model or ollama.model_name()
+    if model == "qwen3:0.6b" and client is None:
+        return _run_compact_model(memory, question, model=model, deadline=deadline)
     tools = MemoryTools(memory)
     schemas = [
         {
@@ -311,8 +313,17 @@ def _run_ollama(
         }
         for tool in TOOLS
     ]
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
     result = AgentResult("", provider=f"Local LLM · {model} (Ollama)", usage={"calls": 0, "input_tokens": 0, "output_tokens": 0})
+    catalog = tools.run("list_facts", {})
+    result.steps.append(Step("list_facts", {}, catalog))
+    instructions = (
+        SYSTEM
+        + "\nThe application has already read this catalog from the case. Use its EXACT service, fact and environment keys. "
+        + "Do not infer service names from display labels. list_facts takes NO arguments. "
+        + "Call value_at and knowable_at to answer a question about a time.\nAvailable case catalog: "
+        + catalog
+    )
+    messages = [{"role": "system", "content": instructions}, {"role": "user", "content": question}]
     start = time.perf_counter()
     try:
         for _ in range(max_steps):
@@ -329,11 +340,13 @@ def _run_ollama(
             if not calls:
                 result.answer = (message.get("content") or "").strip()
                 result.stop = "stop"
-                if not result.answer or not any(not step.error for step in result.steps):
+                if not result.answer or not any(not step.error and step.tool != "list_facts" for step in result.steps):
                     result.error = "The local model did not produce an investigation grounded in the records."
                     return result
                 result.cited = list(dict.fromkeys(re.findall(r"\[([\w.-]+)\](?!\()", result.answer)))
                 result.unknown_citations = [eid for eid in result.cited if eid not in memory.evidence]
+                if memory.evidence and (not result.cited or result.unknown_citations):
+                    result.error = "The local model did not cite valid supporting records."
                 return result
             messages.append(message)
             for call in calls:
@@ -355,6 +368,94 @@ def _run_ollama(
     except (ollama.OllamaError, TypeError, ValueError, KeyError) as error:
         result.stop = "api_error"
         result.error = str(error)
+    finally:
+        result.usage["latency_ms"] = round((time.perf_counter() - start) * 1000)
+    return result
+
+
+def _run_compact_model(memory: Memory, question: str, *, model: str, deadline: float | None) -> AgentResult:
+    tools = MemoryTools(memory)
+    result = AgentResult("", provider=f"Local LLM · {model} (query planning)", usage={"calls": 0, "input_tokens": 0, "output_tokens": 0})
+    start = time.perf_counter()
+
+    def run(name, **args):
+        output = tools.run(name, args)
+        result.steps.append(Step(name, args, output))
+        return json.loads(output)
+
+    def generate(system, data, schema):
+        payload = ollama.chat(
+            [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(data)}],
+            [],
+            model=model,
+            deadline=deadline,
+            response_schema=schema,
+        )
+        result.usage["calls"] += 1
+        result.usage["input_tokens"] += payload.get("prompt_eval_count", 0)
+        result.usage["output_tokens"] += payload.get("eval_count", 0)
+        return json.loads(payload["message"]["content"])
+
+    try:
+        catalog = run("list_facts")
+        if not catalog["facts"]:
+            raise ollama.OllamaError("No supported changes were found in these records.")
+        requested = rule_plan(question)
+        service, fact = select_fact(memory, question, requested)
+        scope = {"service": service, "fact": fact, "environment": requested.environment}
+        schema = {
+            "type": "object",
+            "properties": {
+                "operation": {"type": "string", "enum": ["compare", "current", "history", "conflicts"]},
+            },
+            "required": ["operation"],
+            "additionalProperties": False,
+        }
+        plan = generate(
+            "Choose compare for a question about what happened or what was known at a time; current for latest status; history for a timeline; "
+            "conflicts for disagreements. The application supplies the case scope. Return only the JSON operation.",
+            {"question": question, "case_scope": scope},
+            schema,
+        )
+        if plan.get("operation") not in schema["properties"]["operation"]["enum"]:
+            raise ollama.OllamaError("The local model could not match the question to the case.")
+        result.steps.append(Step("plan_query", {"question": question}, json.dumps({**plan, "scope_from_case": scope})))
+        full_time = FULL_TIME.search(question)
+        timestamp = full_time[0].replace("T", " ") if full_time else rule_plan(question).time
+        timestamp = tools._time(timestamp).strftime("%Y-%m-%d %H:%M") if timestamp else tools.latest.strftime("%Y-%m-%d %H:%M")
+        known = run("knowable_at", **scope, time=timestamp)
+        actual = run("value_at", **scope, time=timestamp)
+        checked = {"time": timestamp, "target": scope, "what_the_team_knew": known, "what_later_records_revealed": actual}
+        if plan["operation"] in ("history", "conflicts"):
+            args = scope if plan["operation"] == "history" else {**scope, "time": timestamp}
+            checked[plan["operation"]] = run(plan["operation"], **args)
+        ids = list(dict.fromkeys([*known["supporting_evidence"], *actual["supporting_evidence"]]))
+        if not ids:
+            raise ollama.OllamaError("The selected question has no supporting records.")
+        sources = run("get_evidence", ids=ids[:20])
+        result.cited = ids
+        known_refs = " ".join(f"[{eid}]" for eid in known["supporting_evidence"])
+        actual_refs = " ".join(f"[{eid}]" for eid in actual["supporting_evidence"])
+        name = display_fact(fact)
+        result.answer = (
+            f"At {timestamp}, the records available to the team showed **{name}: {known['value'] or 'unknown'}**. {known_refs}\n\n"
+            f"Using all supporting records, **{name} was {actual['value'] or 'unknown'} at that same time**. {actual_refs}"
+        )
+        if known["value"] == actual["value"]:
+            result.answer += "\n\nThe two views agree."
+        else:
+            latest_source = max(source["received"] for source in sources)
+            result.answer += f"\n\nThe later supporting record was received at {latest_source} UTC."
+        if plan["operation"] == "history":
+            for row in checked["history"]:
+                result.answer += f"\n- From {row['from']}: {row['value']} [{row['evidence']}]"
+        elif plan["operation"] == "conflicts":
+            groups = checked["conflicts"]["conflicts"]
+            result.answer += f"\n\n{len(groups)} conflicting value(s) at this time."
+        result.stop = "stop"
+    except (ollama.OllamaError, ValueError, TypeError, KeyError) as error:
+        result.error = str(error)
+        result.stop = "model_error"
     finally:
         result.usage["latency_ms"] = round((time.perf_counter() - start) * 1000)
     return result

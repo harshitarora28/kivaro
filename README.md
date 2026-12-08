@@ -217,7 +217,7 @@ Kivaro answers **800 of 930** time-specific questions correctly. Against the dep
 |---|---|---|
 | Version-message extraction | 35/40 exact match · **87.5%** · F1 **0.91** | Held-out v2, hand-written messages |
 | Feature-flag extraction | 21/22 exact match · **95.5%** · F1 **0.94** | Separate held-out flag set |
-| Automated tests | **147 passing** at documentation update | Engine, extraction, cases, scenarios, model tools, provider selection, CSV-to-Workspace navigation |
+| Automated tests | **150 passing** at documentation update | Engine, extraction, cases, scenarios, model tools, provider selection, CSV-to-Workspace navigation |
 
 Extraction inputs and results are in [data/](data) and [extraction_bench.json](results/extraction_bench.json). Version sets include 59 development messages, 36 earlier held-out messages, and the 40-message v2 set. The primary version figure uses v2.
 
@@ -281,7 +281,7 @@ Open **Workspace → Ask the agent**, select **Local LLM (Ollama)**, check **Use
 
 For a larger model, run `.\start_local_agent.ps1 -Model qwen3:4b`. If Ollama and the model are already running, the normal Streamlit launch also discovers installed local models. Use `-Port 8504` on the launcher to choose another application port.
 
-The LLM selects memory tools and explains their results. The deterministic engine continues to resolve conflicting records. The compact model's general answer quality has not been benchmarked.
+The compact Qwen3 0.6B model selects a query type through constrained JSON. The application supplies case scope and time, executes the validated memory queries, and renders their checked facts and citations. This model does not write the displayed factual answer. Gemini and the native loop for larger Ollama models support model-directed tool calls and generated explanations. The compact model's general query-planning accuracy has not been benchmarked. Two live refunds-case checks are saved in results/local_llm_smoke.json.
 
 To keep imported evidence across restarts, launch with a local case file.
 

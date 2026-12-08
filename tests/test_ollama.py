@@ -1,6 +1,7 @@
 import json
 import time
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 
@@ -40,8 +41,8 @@ def test_local_llm_uses_real_memory_tools_and_keeps_native_tool_history():
     answer = _run_ollama(memory, "What was active at 10:05?", client=model)
     assert not answer.error and answer.provider.startswith("Local LLM")
     assert answer.cited == ["E1"] and not answer.unknown_citations
-    assert [step.tool for step in answer.steps] == ["value_at", "knowable_at", "get_evidence"]
-    assert json.loads(answer.steps[0].output)["value"] == "3.10"
+    assert [step.tool for step in answer.steps] == ["list_facts", "value_at", "knowable_at", "get_evidence"]
+    assert json.loads(answer.steps[1].output)["value"] == "3.10"
     assert answer.usage["calls"] == 3 and answer.usage["input_tokens"] == 360 and answer.usage["output_tokens"] == 90
     assert requests[-1][0][-1]["tool_name"] == "get_evidence"
     assert requests[0][1][0]["function"]["parameters"]["additionalProperties"] is False
@@ -50,7 +51,7 @@ def test_local_llm_uses_real_memory_tools_and_keeps_native_tool_history():
 def test_local_llm_tool_errors_do_not_execute_unknown_actions():
     replies = iter([payload(calls=[call("delete_case", {})]), payload(text="I could not check those records.")])
     answer = _run_ollama(scenario.load("checkout-python").memory(), "q", client=lambda messages, tools: next(replies))
-    assert answer.steps[0].error and "Unknown tool" in answer.steps[0].output
+    assert answer.steps[1].error and "Unknown tool" in answer.steps[1].output
     assert answer.error and "grounded" in answer.error
 
 
@@ -62,6 +63,31 @@ def test_local_llm_failure_is_explicit_when_falling_back(monkeypatch):
     answer = investigate(scenario.load("checkout-python").memory(), "What was active at 10:05?", provider="ollama")
     assert answer.provider == "Rules (no LLM)" and "record-based answer" in answer.notice
     assert "3.10" in answer.answer
+
+
+def test_catalog_only_does_not_support_a_no_evidence_model_answer():
+    replies = iter([payload(calls=[call("list_facts", {})]), payload(text="No evidence exists.")])
+    answer = _run_ollama(scenario.load("checkout-python").memory(), "q", client=lambda messages, tools: next(replies))
+    assert answer.error and "grounded" in answer.error
+
+
+def test_compact_model_routes_the_question_and_engine_renders_both_verified_values(monkeypatch):
+    from memorymesh.review import read_evidence
+
+    monkeypatch.setattr(ollama, "chat", lambda *args, **kwargs: payload(text=json.dumps({"operation": "compare"})))
+    memory = read_evidence((Path(__file__).resolve().parents[1] / "examples/refunds-incident.csv").read_bytes())
+    answer = _run_ollama(memory, "What could the refunds team have known at 2026-12-08 14:05?", model="qwen3:0.6b")
+    assert not answer.error and "query planning" in answer.provider
+    assert "feature: off" in answer.answer and "feature was on" in answer.answer
+    assert answer.cited == ["RF1", "RF6"] and answer.usage["calls"] == 1
+    assert [step.tool for step in answer.steps] == ["list_facts", "plan_query", "knowable_at", "value_at", "get_evidence"]
+
+
+def test_compact_model_cannot_request_an_unsupported_query(monkeypatch):
+    monkeypatch.setattr(ollama, "chat", lambda *args, **kwargs: payload(text=json.dumps({"operation": "delete_case"})))
+    answer = _run_ollama(scenario.load("checkout-python").memory(), "q", model="qwen3:0.6b")
+    assert answer.error and answer.stop == "model_error"
+    assert [step.tool for step in answer.steps] == ["list_facts"]
 
 
 def test_local_transport_records_native_token_counts_and_never_sends_a_key(monkeypatch):

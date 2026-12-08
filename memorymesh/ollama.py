@@ -33,7 +33,9 @@ def models() -> list[str]:
         return []
 
 
-def chat(messages: list[dict], tools: list[dict], *, model: str | None = None, deadline: float | None = None) -> dict:
+def chat(
+    messages: list[dict], tools: list[dict], *, model: str | None = None, deadline: float | None = None, response_schema: dict | None = None
+) -> dict:
     remaining = deadline - time.monotonic() if deadline is not None else 90
     if remaining <= 0:
         raise OllamaError("The local model reached the investigation time limit.")
@@ -46,6 +48,8 @@ def chat(messages: list[dict], tools: list[dict], *, model: str | None = None, d
         "keep_alive": "15m",
         "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 768},
     }
+    if response_schema:
+        body["format"] = response_schema
     request = Request(
         base_url() + "/api/chat",
         data=json.dumps(body).encode("utf-8"),

@@ -1,0 +1,140 @@
+{
+  "model": "qwen3:0.6b",
+  "method": "Two live local-LLM query-planning runs with engine-rendered verified facts; warm GPU model. Not a general accuracy benchmark.",
+  "runs": [
+    {
+      "question": "At 2026-12-08 14:05, what was active for refunds in Customers (production) (Fast refunds feature), and what could the team have known then?",
+      "answer": "At 2026-12-08 14:05, the records available to the team showed **Fast refunds feature: off**. [RF1]\n\nUsing all supporting records, **Fast refunds feature was on at that same time**. [RF6]\n\nThe later supporting record was received at 2026-12-08 14:20 UTC.",
+      "steps": [
+        {
+          "tool": "list_facts",
+          "input": {},
+          "output": "{\"facts\": [{\"service\": \"refunds\", \"fact\": \"flag:fast_refunds\", \"label\": \"fast_refunds flag\", \"environments\": [\"prod\", \"staging\"]}], \"evidence_count\": 6, \"first_received\": \"2026-12-08 13:30\", \"last_received\": \"2026-12-08 14:20\"}",
+          "error": false
+        },
+        {
+          "tool": "plan_query",
+          "input": {
+            "question": "At 2026-12-08 14:05, what was active for refunds in Customers (production) (Fast refunds feature), and what could the team have known then?"
+          },
+          "output": "{\"operation\": \"compare\", \"scope_from_case\": {\"service\": \"refunds\", \"fact\": \"flag:fast_refunds\", \"environment\": \"prod\"}}",
+          "error": false
+        },
+        {
+          "tool": "knowable_at",
+          "input": {
+            "service": "refunds",
+            "fact": "flag:fast_refunds",
+            "environment": "prod",
+            "time": "2026-12-08 14:05"
+          },
+          "output": "{\"value\": \"off\", \"status\": \"verified\", \"confidence\": \"high\", \"supporting_evidence\": [\"RF1\"], \"conflicts\": [], \"explanation\": \"Latest machine record RF1 reports off (13:30). 1 message reporting on was set aside: it traces to 1 original source (RF3) about staging, not prod.\"}",
+          "error": false
+        },
+        {
+          "tool": "value_at",
+          "input": {
+            "service": "refunds",
+            "fact": "flag:fast_refunds",
+            "environment": "prod",
+            "time": "2026-12-08 14:05"
+          },
+          "output": "{\"value\": \"on\", \"status\": \"verified\", \"confidence\": \"high\", \"supporting_evidence\": [\"RF6\"], \"conflicts\": [], \"explanation\": \"Latest machine record RF6 reports on (13:58). 1 message reporting on was set aside: it traces to 1 original source (RF3) about staging, not prod.\"}",
+          "error": false
+        },
+        {
+          "tool": "get_evidence",
+          "input": {
+            "ids": [
+              "RF1",
+              "RF6"
+            ]
+          },
+          "output": "[{\"id\": \"RF1\", \"author\": \"flag-audit\", \"kind\": \"flag_change\", \"received\": \"2026-12-08 13:30\", \"text\": \"FLAG SET service=refunds env=prod flag=fast_refunds state=off at=13:30\", \"copies\": null, \"original_source\": \"RF1\"}, {\"id\": \"RF6\", \"author\": \"flag-audit\", \"kind\": \"flag_change\", \"received\": \"2026-12-08 14:20\", \"text\": \"FLAG SET service=refunds env=prod flag=fast_refunds state=on at=13:58\", \"copies\": null, \"original_source\": \"RF6\"}]",
+          "error": false
+        }
+      ],
+      "cited": [
+        "RF1",
+        "RF6"
+      ],
+      "unknown_citations": [],
+      "stop": "stop",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 138,
+        "output_tokens": 10,
+        "latency_ms": 326
+      },
+      "error": null,
+      "provider": "Local LLM \u00b7 qwen3:0.6b (query planning)",
+      "notice": null
+    },
+    {
+      "question": "At 2026-12-08 14:20, what was active for refunds in Customers (production) (Fast refunds feature), and what could the team have known then?",
+      "answer": "At 2026-12-08 14:20, the records available to the team showed **Fast refunds feature: on**. [RF6]\n\nUsing all supporting records, **Fast refunds feature was on at that same time**. [RF6]\n\nThe two views agree.",
+      "steps": [
+        {
+          "tool": "list_facts",
+          "input": {},
+          "output": "{\"facts\": [{\"service\": \"refunds\", \"fact\": \"flag:fast_refunds\", \"label\": \"fast_refunds flag\", \"environments\": [\"prod\", \"staging\"]}], \"evidence_count\": 6, \"first_received\": \"2026-12-08 13:30\", \"last_received\": \"2026-12-08 14:20\"}",
+          "error": false
+        },
+        {
+          "tool": "plan_query",
+          "input": {
+            "question": "At 2026-12-08 14:20, what was active for refunds in Customers (production) (Fast refunds feature), and what could the team have known then?"
+          },
+          "output": "{\"operation\": \"compare\", \"scope_from_case\": {\"service\": \"refunds\", \"fact\": \"flag:fast_refunds\", \"environment\": \"prod\"}}",
+          "error": false
+        },
+        {
+          "tool": "knowable_at",
+          "input": {
+            "service": "refunds",
+            "fact": "flag:fast_refunds",
+            "environment": "prod",
+            "time": "2026-12-08 14:20"
+          },
+          "output": "{\"value\": \"on\", \"status\": \"verified\", \"confidence\": \"high\", \"supporting_evidence\": [\"RF6\"], \"conflicts\": [], \"explanation\": \"Latest machine record RF6 reports on (13:58). 1 message reporting on was set aside: it traces to 1 original source (RF3) about staging, not prod.\"}",
+          "error": false
+        },
+        {
+          "tool": "value_at",
+          "input": {
+            "service": "refunds",
+            "fact": "flag:fast_refunds",
+            "environment": "prod",
+            "time": "2026-12-08 14:20"
+          },
+          "output": "{\"value\": \"on\", \"status\": \"verified\", \"confidence\": \"high\", \"supporting_evidence\": [\"RF6\"], \"conflicts\": [], \"explanation\": \"Latest machine record RF6 reports on (13:58). 1 message reporting on was set aside: it traces to 1 original source (RF3) about staging, not prod.\"}",
+          "error": false
+        },
+        {
+          "tool": "get_evidence",
+          "input": {
+            "ids": [
+              "RF6"
+            ]
+          },
+          "output": "[{\"id\": \"RF6\", \"author\": \"flag-audit\", \"kind\": \"flag_change\", \"received\": \"2026-12-08 14:20\", \"text\": \"FLAG SET service=refunds env=prod flag=fast_refunds state=on at=13:58\", \"copies\": null, \"original_source\": \"RF6\"}]",
+          "error": false
+        }
+      ],
+      "cited": [
+        "RF6"
+      ],
+      "unknown_citations": [],
+      "stop": "stop",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 138,
+        "output_tokens": 10,
+        "latency_ms": 108
+      },
+      "error": null,
+      "provider": "Local LLM \u00b7 qwen3:0.6b (query planning)",
+      "notice": null
+    }
+  ]
+}
