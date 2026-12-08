@@ -270,7 +270,7 @@ Ingest is quadratic in the number of claims for a single key. This is acceptable
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[ui,eval,dev]"
-.venv\Scripts\python -m pytest                      # 141 tests, including every scenario file
+.venv\Scripts\python -m pytest                      # 147 tests, including every scenario file
 .venv\Scripts\python -m eval.run_eval --e2e         # Section 3.2
 .venv\Scripts\python -m eval.extraction_bench       # Section 3.4
 .venv\Scripts\python -m eval.scaling                # Section 3.5

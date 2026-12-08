@@ -123,7 +123,7 @@ def test_local_agent_compares_both_clocks_in_an_import():
 
     sample = Path(__file__).resolve().parents[1] / "examples" / "payments.csv"
     result = investigate(read_evidence(sample.read_bytes()), "Compare payments prod Python at 2026-12-09 00:05.")
-    assert result.provider == "Local investigator"
+    assert result.provider == "Rules (no LLM)"
     assert result.cited == ["P1", "P4"]
     assert "3.11.9" in result.answer and "3.12.7" in result.answer
     assert [step.tool for step in result.steps] == ["list_facts", "knowable_at", "value_at", "conflicts", "get_evidence"]
@@ -138,7 +138,7 @@ def test_cloud_error_falls_back_without_disabling_other_sessions(monkeypatch):
 
     monkeypatch.setattr(llm, "generate", unavailable)
     result = investigate(checkout_memory(), "What was running at 10:05?", use_cloud=True)
-    assert result.provider == "Local investigator"
+    assert result.provider == "Rules (no LLM)"
     assert result.notice and "local investigation" in result.notice
     assert llm.available()
 

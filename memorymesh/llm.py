@@ -3,6 +3,8 @@
 import json
 import os
 import time
+import tomllib
+from pathlib import Path
 from typing import TypeVar
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -14,6 +16,7 @@ MODEL = os.environ.get("MEMORYMESH_MODEL", "gemini-3.5-flash-lite")
 USAGE_LOG: list[dict] = []
 _disabled_reason: str | None = None
 T = TypeVar("T", bound=BaseModel)
+LOCAL_SECRETS = Path(__file__).resolve().parents[1] / ".streamlit" / "secrets.toml"
 
 
 class GeminiError(RuntimeError):
@@ -23,7 +26,15 @@ class GeminiError(RuntimeError):
 def _api_key() -> str:
     if _disabled_reason or os.environ.get("MEMORYMESH_OFFLINE") == "1":
         return ""
-    return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        try:
+            with LOCAL_SECRETS.open("rb") as handle:
+                secrets = tomllib.load(handle)
+            key = secrets.get("GEMINI_API_KEY") or secrets.get("GOOGLE_API_KEY")
+        except (OSError, ValueError):
+            return ""
+    return key.strip() if isinstance(key, str) else ""
 
 
 def available() -> bool:

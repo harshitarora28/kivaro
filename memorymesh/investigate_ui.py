@@ -9,11 +9,12 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-from . import agent, llm
+from . import agent, llm, ollama
 from .engine import Memory
 
 GEMINI_WAIT_SECONDS = 15
-_worker = ThreadPoolExecutor(max_workers=2, thread_name_prefix="gemini-investigator")
+LOCAL_WAIT_SECONDS = 90
+_worker = ThreadPoolExecutor(max_workers=2, thread_name_prefix="incident-agent")
 
 TOOL_LABEL = {
     "list_facts": "Listed tracked facts",
@@ -33,6 +34,13 @@ class Investigation:
     cloud: Future[agent.AgentResult] | None = None
     deadline: float = 0.0
     notice: str | None = None
+    label: str = "Agent"
+    selection: tuple[str, str, bool] = ("", "", False)
+
+
+@st.cache_data(ttl=3, show_spinner=False)
+def _local_models() -> list[str]:
+    return ollama.models()
 
 
 def _summary(step: agent.Step) -> str:
@@ -60,14 +68,48 @@ def _summary(step: agent.Step) -> str:
 
 def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool = True) -> None:
     st.subheader("Ask about this incident")
-    cloud_available = allow_cloud and llm.available()
+    providers = ["Local LLM (Ollama)", *(["Gemini (cloud)"] if allow_cloud else [])]
+    installed_models = _local_models()
+    default_provider = 1 if allow_cloud and llm.available() and not installed_models else 0
+    selected = st.selectbox("Agent runs on", providers, index=default_provider, key=f"agent_provider_{key}")
+    provider = "ollama" if selected == providers[0] else "gemini"
+    if provider == "ollama":
+        models = installed_models
+        preferred = ollama.model_name()
+        model = st.selectbox(
+            "Local model",
+            models or [preferred],
+            index=models.index(preferred) if preferred in models else 0,
+            disabled=not models,
+            key=f"agent_model_{key}",
+        )
+        available = bool(models)
+        st.caption(
+            "Runs on this computer. No API key is needed." if available else "Start Ollama and install a model to enable the local agent."
+        )
+        label = f"Local LLM · {model}"
+    else:
+        model = llm.MODEL
+        available = llm.available()
+        st.caption(
+            "Gemini receives the question and retrieved records."
+            if available
+            else "Gemini is not configured on this server. You can use a local model instead."
+        )
+        label = f"Gemini · {model}"
     with st.form(f"inv_{key}"):
         q = st.text_input("Question", value=example)
-        cloud = cloud_available and st.checkbox("Use agent", help="Gemini receives the question and retrieved evidence.")
+        use_agent = st.checkbox(
+            "Use agent",
+            disabled=not available,
+            help="Let the selected language model investigate using the records. Leave off for the record-based answer.",
+            key=f"agent_enabled_{key}_{provider}",
+        )
         go = st.form_submit_button("Check the records", type="primary")
+    selection = (provider, model, use_agent)
     state_key = f"investigation_result_{key}"
     result: Investigation | None = st.session_state.get(state_key)
-    if result and (result.memory.evidence != mem.evidence or result.memory.policy != mem.policy or go):
+    if result and (result.memory.evidence != mem.evidence or result.memory.policy != mem.policy or result.selection != selection or go):
         if result.cloud:
             result.cloud.cancel()
         st.session_state.pop(state_key, None)
@@ -75,10 +117,12 @@ def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool 
 
     if go and q.strip():
         question = q.strip()
-        result = Investigation(mem, agent.investigate(mem, question))
-        if cloud:
-            result.deadline = time.monotonic() + GEMINI_WAIT_SECONDS
-            result.cloud = _worker.submit(agent.investigate, mem, question, use_cloud=True, deadline=result.deadline)
+        result = Investigation(mem, agent.investigate(mem, question), label=label, selection=selection)
+        if use_agent and available:
+            result.deadline = time.monotonic() + (LOCAL_WAIT_SECONDS if provider == "ollama" else GEMINI_WAIT_SECONDS)
+            result.cloud = _worker.submit(
+                agent.investigate, mem, question, use_cloud=provider == "gemini", provider=provider, model=model, deadline=result.deadline
+            )
         st.session_state[state_key] = result
     if not result:
         return
@@ -88,14 +132,14 @@ def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool 
         try:
             answer = result.cloud.result()
         except Exception:
-            result.notice = "Gemini is unavailable. The local answer is ready below."
+            result.notice = f"{result.label} is unavailable. The record-based answer is ready below."
             result.cloud = None
     elif result.cloud and time.monotonic() >= result.deadline:
         result.cloud.cancel()
         result.cloud = None
-        result.notice = "Gemini reached the time limit. The local answer is ready below."
+        result.notice = f"{result.label} reached the time limit. The record-based answer is ready below."
     elif result.cloud:
-        _pending_gemini(result.cloud, result.deadline)
+        _pending_agent(result.cloud, result.deadline, result.label)
 
     if result.notice:
         st.info(result.notice)
@@ -103,10 +147,10 @@ def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool 
 
 
 @st.fragment(run_every=0.75)
-def _pending_gemini(future: Future[agent.AgentResult], deadline: float) -> None:
+def _pending_agent(future: Future[agent.AgentResult], deadline: float, label: str) -> None:
     if future.done() or time.monotonic() >= deadline:
         st.rerun(scope="app")
-    st.caption("Local answer ready. Waiting for Gemini…")
+    st.caption(f"Record-based answer ready. Waiting for {label}…")
 
 
 def _show_answer(result: agent.AgentResult) -> None:

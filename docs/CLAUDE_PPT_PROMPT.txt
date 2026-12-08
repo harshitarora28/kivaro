@@ -53,7 +53,7 @@ Kivaro | 800/930 = 86.0% | 173/210 = 82.4% | 93/578 = 16.1%
 
 Main comparison: +20.2 PERCENTAGE POINTS accuracy versus deployment logs, calculated from 800/930 minus 612/930. Genuine updates accepted improve by +11.9 points. False-update acceptance is equal for the two systems at 16.1%. Do not say Kivaro beats every baseline on every measure: latest-message wins accepts 100% of genuine updates but also 84.6% of false updates.
 Kivaro accuracy interval: 83.8–88.5%, 95% incident-cluster bootstrap. Put definitions and intervals in notes if the slide is too dense.
-Additional evidence, preferably compact callouts or notes: version extraction 35/40 = 87.5%, F1 0.91; feature-switch extraction 21/22 = 95.5%, F1 0.94. 141 automated tests passed at latest verification.
+Additional evidence, preferably compact callouts or notes: version extraction 35/40 = 87.5%, F1 0.91; feature-switch extraction 21/22 = 95.5%, F1 0.94. 147 automated tests passed at latest verification.
 No real-company accuracy or independent user study is claimed. The benchmark generator and policy were developed together.
 
 SLIDE 7 — AI Track Checklist
@@ -101,3 +101,6 @@ Use these supplied facts as the source of truth. Do not browse and substitute ge
 
 FINAL CHECK BEFORE DELIVERING
 Exactly seven slides. First five headings match the supplied format. All required AI checklist fields addressed. Correct denominators, units and percentage-point differences. No unsupported implemented features. Editable chart/table/workflow. Every slide rendered and checked for clipping. Project ID remains fillable. Supply concise speaker notes suitable for a nontechnical jury and a deck designed to support a five-minute explanation.
+
+LOCAL MODEL INTEGRATION UPDATE
+Ollama local tool-calling support and a visible runtime/model selector are now implemented. The compact Qwen3 0.6B model download is still in progress at handoff. Live local-model inference has not yet been verified. Use the already measured Gemini path for the immediate recording. Do not invent local model accuracy, tokens, latency, or GPU usage. Rules and model-generated answers are labelled separately.

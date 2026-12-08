@@ -36,7 +36,7 @@ Tokens — actual provider metadata captured for three representative cloud runs
 Latency — cloud-agent wall time below. Local full backend workflow separately measured. Full browser response time is not measured.
 GPU/VRAM — no local GPU used; local GPU VRAM 0. Google's inference hardware is provider-managed and unknown.
 Memory — backend measurement process working set 40.05 MiB, peak 40.91 MiB. Excludes Streamlit server/browser and Google infrastructure.
-Quality checks — 141 tests passing at the latest verification, plus lint/format checks.
+Quality checks — 147 tests passing at the latest verification, plus lint/format checks.
 
 3. RESOLUTION METRICS — RECALCULATED FROM COUNTS
 System | Point-in-time accuracy (higher is better) | Genuine updates accepted (higher is better) | False updates accepted (lower is better)
@@ -88,3 +88,6 @@ Current Workspace labels: What happened?; Latest status; Source records; Ask the
 Sources
 README.md; memorymesh/engine.py; memorymesh/agent.py; memorymesh/review_ui.py; memorymesh/sandbox_ui.py; results/results.json; results/extraction_bench.json; results/presentation_audit.json; examples/refunds-incident.csv.
 Official model reference: https://deepmind.google/models/gemini/flash-lite/
+
+LOCAL MODEL INTEGRATION UPDATE
+Ollama local tool-calling support and a visible runtime/model selector are now implemented. The compact Qwen3 0.6B model download is still in progress at handoff. Live local-model inference has not yet been verified. Use the already measured Gemini path for the immediate recording. Do not invent local model accuracy, tokens, latency, or GPU usage. Rules and model-generated answers are labelled separately.

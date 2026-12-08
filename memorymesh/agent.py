@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from . import llm
+from . import llm, ollama
 from .ask import STATUS_TEXT, rule_plan, select_fact
 from .engine import Answer, Memory
 from .resolve import display_component, display_environment, display_fact
@@ -107,7 +107,7 @@ class AgentResult:
     stop: str = ""
     usage: dict = field(default_factory=dict)
     error: str | None = None
-    provider: str = "Local investigator"
+    provider: str = "Rules (no LLM)"
     notice: str | None = None
 
 
@@ -293,6 +293,73 @@ def _run_gemini(
         llm.USAGE_LOG.append({"task": "investigate", "model": llm.MODEL, **result.usage})
 
 
+def _run_ollama(
+    memory: Memory,
+    question: str,
+    *,
+    model: str | None = None,
+    max_steps: int = MAX_STEPS,
+    deadline: float | None = None,
+    client: Callable[[list[dict], list[dict]], dict] | None = None,
+) -> AgentResult:
+    model = model or ollama.model_name()
+    tools = MemoryTools(memory)
+    schemas = [
+        {
+            "type": "function",
+            "function": {"name": tool["name"], "description": tool["description"], "parameters": tool["parametersJsonSchema"]},
+        }
+        for tool in TOOLS
+    ]
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    result = AgentResult("", provider=f"Local LLM · {model} (Ollama)", usage={"calls": 0, "input_tokens": 0, "output_tokens": 0})
+    start = time.perf_counter()
+    try:
+        for _ in range(max_steps):
+            payload = client(messages.copy(), schemas) if client else ollama.chat(messages, schemas, model=model, deadline=deadline)
+            result.usage["calls"] += 1
+            result.usage["input_tokens"] += payload.get("prompt_eval_count", 0)
+            result.usage["output_tokens"] += payload.get("eval_count", 0)
+            if payload.get("done_reason") == "length":
+                raise ollama.OllamaError("The local model reached its answer length limit.")
+            message = payload.get("message", {})
+            if not isinstance(message, dict):
+                raise ollama.OllamaError("The local model returned an invalid message.")
+            calls = message.get("tool_calls") or []
+            if not calls:
+                result.answer = (message.get("content") or "").strip()
+                result.stop = "stop"
+                if not result.answer or not any(not step.error for step in result.steps):
+                    result.error = "The local model did not produce an investigation grounded in the records."
+                    return result
+                result.cited = list(dict.fromkeys(re.findall(r"\[([\w.-]+)\](?!\()", result.answer)))
+                result.unknown_citations = [eid for eid in result.cited if eid not in memory.evidence]
+                return result
+            messages.append(message)
+            for call in calls:
+                function = call.get("function", {})
+                name = function.get("name", "")
+                args = function.get("arguments", {})
+                try:
+                    if isinstance(args, str):
+                        args = json.loads(args)
+                    output = tools.run(name, args)
+                    failed = False
+                except (KeyError, ValueError, TypeError) as error:
+                    output = json.dumps({"error": str(error)})
+                    failed = True
+                result.steps.append(Step(name, args if isinstance(args, dict) else {}, output, failed))
+                messages.append({"role": "tool", "tool_name": name, "content": output})
+        result.stop = "step_limit"
+        result.error = f"The local model did not finish within {max_steps} model turns."
+    except (ollama.OllamaError, TypeError, ValueError, KeyError) as error:
+        result.stop = "api_error"
+        result.error = str(error)
+    finally:
+        result.usage["latency_ms"] = round((time.perf_counter() - start) * 1000)
+    return result
+
+
 def _run_local(memory: Memory, question: str) -> AgentResult:
     tools = MemoryTools(memory)
     result = AgentResult("", stop="stop")
@@ -369,7 +436,16 @@ def investigate(
     client: Callable[[dict], dict] | None = None,
     max_steps: int = MAX_STEPS,
     deadline: float | None = None,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> AgentResult:
+    if provider == "ollama":
+        response = _run_ollama(mem, question, model=model, deadline=deadline, max_steps=max_steps)
+        if not response.error:
+            return response
+        local = _run_local(mem, question)
+        local.notice = f"{response.error} Showing the record-based answer."
+        return local
     if client is not None:
         return _run_gemini(mem, question, client, max_steps)
     if use_cloud and llm.available():

@@ -4,14 +4,14 @@
 
 During an outage, deployment records arrive late, messages get forwarded, and testing changes are mistaken for changes affecting customers. Kivaro brings those records into one workspace and answers two questions separately — what was in effect at the incident time, and what could the team have known then?
 
-Load an incident, choose its time, and open the records behind each answer. Download a cited report for the next person taking over. An optional Gemini agent investigates through the same memory tools used by the local investigator.
+Load an incident, choose its time, and open the records behind each answer. Download a cited report for the next person taking over. A local language model through Ollama or an optional Gemini cloud agent can investigate through the same memory tools.
 
 | | |
 |---|---|
 | Challenge | SNH-AI-03 · Conflict-Aware Long-Term AI Memory |
 | Track | Artificial Intelligence · SNH'26 |
 | Primary users | On-call engineers, incident leads, and teams reviewing an outage |
-| Stack | Python 3.11+ · Streamlit · Pydantic · SQLite · optional Google Gemini API |
+| Stack | Python 3.11+ · Streamlit · Pydantic · SQLite · Ollama / Qwen3 · optional Google Gemini API |
 | Run locally | `python -m streamlit run app.py` |
 | Recording case | [Six-record refunds incident](examples/refunds-incident.csv) · [five-minute recording guide](docs/DEMO_SCRIPT.md) |
 | Evaluation | 240 generated incidents · 2,248 messages · 930 time-specific questions |
@@ -71,7 +71,7 @@ An incident lead needs a defensible timeline and a clear handoff. A reviewer als
 | Conflict resolution | Prefer machine records, require independent corroboration for overrides, and retain disputes |
 | Environment separation | Resolve production, staging, and other environments independently |
 | Forward tracing | Follow explicit forwarding links to the original source |
-| Agent investigation | Local planning or optional Gemini tool calling with cited records |
+| Agent investigation | Qwen3 through Ollama, optional Gemini, or deterministic rules with cited records |
 | Import review | Validate CSV or Slack exports and inspect supporting and disputed claims |
 | Handoff report | Download a Markdown report with evidence identifiers |
 | Persistent case | Save imported source records in a local SQLite file |
@@ -96,7 +96,7 @@ flowchart TD
     C --> D[(Append-only evidence memory)]
     D --> E[Scope, event time, arrival time, corroboration]
     E --> F[Current state, history, conflicts, time-specific queries]
-    Q[User question] --> G[Local investigator or optional Gemini agent]
+    Q[User question] --> G[Local Ollama LLM, Gemini, or rules]
     G -->|read-only tools| F
     F --> H[Answer with source records]
     H --> I[Workspace and incident report]
@@ -132,6 +132,7 @@ The agent can call `value_at`, `knowable_at`, `history`, and `conflicts`, then e
 | Name resolution | [resolve.py](memorymesh/resolve.py), [vocabulary.json](memorymesh/vocabulary.json) | Aliases, typo-tolerant matching, service learning |
 | Investigation | [agent.py](memorymesh/agent.py), [ask.py](memorymesh/ask.py) | Local planning, bounded model loop, validated tools, citation checks |
 | Model transport | [llm.py](memorymesh/llm.py) | Gemini requests, deadlines, retries, usage accounting |
+| Local model transport | [ollama.py](memorymesh/ollama.py) | Local model discovery, native tool-calling requests, bounded timeouts |
 | Case import | [case.py](memorymesh/case.py), [review.py](memorymesh/review.py) | SQLite transactions, CSV validation, export, reports |
 | Slack import | [slack_export.py](memorymesh/slack_export.py) | Original channel messages with stable sender identifiers |
 | Interfaces | [app.py](app.py), [cli.py](memorymesh/cli.py) | Browser application and command-line commands |
@@ -159,8 +160,10 @@ FLAG SET service=refunds env=prod flag=fast_refunds state=on at=13:58
 ## 8. Evidence and the AI data boundary
 
 - Local investigation requires no API key and makes no model request.
-- Selecting **Use agent** in Workspace or Walkthrough sends the question and retrieved evidence to Google's Gemini API. Redact sensitive records before cloud use.
-- The Import review uses the local extraction and investigation path.
+- **Ask the agent** shows the runtime and model explicitly. Select **Local LLM (Ollama)** for inference on this computer. It needs a downloaded model and a running Ollama server, without an API key.
+- Selecting **Gemini (cloud)** and **Use agent** sends the question and retrieved evidence to Google's Gemini API. Redact sensitive records before cloud use.
+- The Import review uses local extraction and offers rules or the local Ollama model. It does not offer Gemini.
+- With **Use agent** off, the answer is labelled **Rules (no LLM)**. If a model fails, the notice identifies the failure and the displayed record-based answer.
 - Model tool calls are read-only and validated. The investigator is bounded to eight model turns. Referenced record identifiers must exist in the case.
 - A valid identifier does not prove that every sentence is supported by its record. Review the source before acting.
 - Source labels and machine-record text are supplied by the operator. The application does not authenticate them against deployment systems.
@@ -172,6 +175,7 @@ FLAG SET service=refunds env=prod flag=fast_refunds state=on at=13:58
 |---|---|
 | No model key or offline mode | Local extraction and investigation remain available |
 | Slow cloud investigation | Local answer appears first. The UI retains it after the 15-second cloud window |
+| Local model warming up or working slowly | The record-based answer appears first. The local model has a separate 90-second time window |
 | Temporary Gemini failure | One retry for selected gateway errors or timeouts, bounded by the request deadline |
 | Model quota error | Local result remains available. HTTP 429 is not retried |
 | Invalid import or conflicting ID | Batch rejected before partial records are committed |
@@ -213,11 +217,11 @@ Kivaro answers **800 of 930** time-specific questions correctly. Against the dep
 |---|---|---|
 | Version-message extraction | 35/40 exact match · **87.5%** · F1 **0.91** | Held-out v2, hand-written messages |
 | Feature-flag extraction | 21/22 exact match · **95.5%** · F1 **0.94** | Separate held-out flag set |
-| Automated tests | **141 passing** at documentation update | Engine, extraction, cases, scenarios, agent tools, CSV-to-Workspace navigation |
+| Automated tests | **147 passing** at documentation update | Engine, extraction, cases, scenarios, model tools, provider selection, CSV-to-Workspace navigation |
 
 Extraction inputs and results are in [data/](data) and [extraction_bench.json](results/extraction_bench.json). Version sets include 59 development messages, 36 earlier held-out messages, and the 40-message v2 set. The primary version figure uses v2.
 
-The accuracy benchmark uses the local pipeline. Gemini was separately measured on three example investigations. Its general answer accuracy and production performance have not been established. No model was trained or fine-tuned. The application runs on CPU without embeddings or a vector database.
+The accuracy benchmark uses deterministic extraction and memory resolution. It does not measure Qwen3 or Gemini answer accuracy. Gemini was separately measured on three example investigations. General model answer quality and production performance have not been established. No model was trained or fine-tuned. The rule-based path uses CPU. Ollama can use a local GPU when supported. No embeddings or vector database are used.
 
 ```powershell
 python -m pytest
@@ -265,6 +269,20 @@ python -m venv .venv
 .venv\Scripts\python -m streamlit run app.py
 ```
 
+### Enable a local LLM
+
+Install [Ollama](https://ollama.com/download/windows), then run the launcher below. The first run downloads Qwen3 0.6B, a compact model for a quick local setup. Downloading requires internet access; inference uses the local Ollama API.
+
+```powershell
+.\start_local_agent.ps1
+```
+
+Open **Workspace → Ask the agent**, select **Local LLM (Ollama)**, check **Use agent**, and click **Check the records**. The answer names the actual model and displays its tool steps and token counts. The record-based answer remains available while the model works.
+
+For a larger model, run `.\start_local_agent.ps1 -Model qwen3:4b`. If Ollama and the model are already running, the normal Streamlit launch also discovers installed local models. Use `-Port 8504` on the launcher to choose another application port.
+
+The LLM selects memory tools and explains their results. The deterministic engine continues to resolve conflicting records. The compact model's general answer quality has not been benchmarked.
+
 To keep imported evidence across restarts, launch with a local case file.
 
 ```powershell
@@ -295,11 +313,14 @@ python capture_runtime.py --service checkout --env prod --output runtime.csv
 | `GEMINI_API_KEY` | Unset | Enables optional Gemini requests |
 | `GOOGLE_API_KEY` | Unset | Alternative key variable |
 | `MEMORYMESH_MODEL` | `gemini-3.5-flash-lite` | Gemini model identifier |
-| `MEMORYMESH_OFFLINE` | Unset | Set to `1` to disable model calls |
+| `MEMORYMESH_OFFLINE` | Unset | Set to `1` to disable Gemini calls |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama API endpoint |
+| `KIVARO_LOCAL_MODEL` | `qwen3:0.6b` | Preferred local model; the UI lists installed models |
+| `OLLAMA_MODELS` | Ollama default | The launcher uses `.local/models` for its portable runtime |
 | `--case PATH` | No persisted case | SQLite file for the Import page |
 | `memorymesh/vocabulary.json` | Included aliases | Component and environment vocabulary |
 
-Set variables before launching Streamlit, then restart after changes. A `.env` file is ignored by Git but is not automatically loaded. Keep credentials out of source files and uploaded evidence.
+Set variables before launching Streamlit, then restart after changes. A `.env` file is ignored by Git but is not automatically loaded. The Gemini client also reads `GEMINI_API_KEY` or `GOOGLE_API_KEY` from the Git-ignored `.streamlit/secrets.toml`, with environment variables taking precedence. Keep credentials out of source files and uploaded evidence.
 
 ## 14. Hosting
 
