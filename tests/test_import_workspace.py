@@ -32,21 +32,29 @@ def test_csv_import_navigates_to_workspace_with_original_evidence(monkeypatch, f
     app = AppTest.from_string(APP).run()
     next(button for button in app.button if button.label == "Import and open Workspace").click().run()
     assert not app.exception
-    assert app.title[0].value == "Incident workspace"
+    assert app.title[0].value == "Incident review"
     assert len(app.session_state.sandbox.rows) == records
-    assert any(tab.label == "Point in time" for tab in app.tabs)
+    assert any(tab.label == "What happened?" for tab in app.tabs)
     assert app.text_input(key="tt_at").value.startswith("2026-12-")
     assert any(button.label == "Download incident report" for button in app.get("download_button"))
 
     when = "2026-12-08 14:05" if filename == "refunds-incident.csv" else "2026-12-09 00:05"
     app.text_input(key="tt_at").set_value(when).run()
     assert not app.exception
+    assert app.text_input(key="tt_at").label == "Problem started at"
+    assert any(metric.label.startswith("What the team knew") for metric in app.metric)
+    assert any(metric.label == "What later records revealed" for metric in app.metric)
     memory = app.session_state.sandbox.build(use_llm=False)
     query = ("refunds", "flag:fast_refunds", "prod") if filename == "refunds-incident.csv" else ("payments", "python_version", "prod")
     at = datetime.strptime(when, "%Y-%m-%d %H:%M")
     known = memory.value_at(*query, at=at, known_at=at).value
     later = memory.value_at(*query, at=at).value
     assert (known, later) == (("off", "on") if filename == "refunds-incident.csv" else ("3.11.9", "3.12.7"))
+    next(button for button in app.button if button.label == "Check the records").click().run()
+    assert not app.exception
+    answer = app.session_state.investigation_result_workspace.local
+    assert not answer.error
+    assert set(answer.cited) >= ({"RF1", "RF6"} if filename == "refunds-incident.csv" else {"P1", "P4"})
 
 
 def test_invalid_upload_keeps_the_existing_workspace(monkeypatch):

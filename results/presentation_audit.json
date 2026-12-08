@@ -1,0 +1,263 @@
+{
+  "captured_utc": "2026-12-08T18:52:43.787980+00:00",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "local_method": "5 warmups, 100 runs. File reading + extraction + memory build + local investigation + Markdown report. Excludes UI and network.",
+  "browser_end_to_end_latency": "not measured",
+  "gpu_used_locally": "none",
+  "local_gpu_vram_gb": 0,
+  "cloud_gpu_vram": "provider managed, unknown",
+  "ram": {
+    "scope": "Python measurement process, excludes Streamlit server/browser and Google's model infrastructure",
+    "working_set_mib": 40.05,
+    "peak_working_set_mib": 40.91
+  },
+  "scenarios": [
+    {
+      "scenario": "checkout-python",
+      "records": 11,
+      "question": "At 2026-12-07 10:05, what was in effect for checkout prod python_version, and what could on-call have known?",
+      "local_pipeline": {
+        "median_ms": 1.27,
+        "p95_ms": 1.3,
+        "model_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "citations": [
+          "E1"
+        ]
+      },
+      "cloud": {
+        "status": "completed",
+        "model": "gemini-3.5-flash-lite",
+        "usage": {
+          "calls": 2,
+          "input_tokens": 2786,
+          "output_tokens": 158,
+          "latency_ms": 14214
+        },
+        "request_attempts": 2,
+        "responses_with_metadata": [
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1245,
+              "candidatesTokenCount": 103,
+              "totalTokenCount": 1348,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1245
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          },
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1541,
+              "candidatesTokenCount": 55,
+              "totalTokenCount": 1596,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1541
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          }
+        ],
+        "tools": [
+          "value_at",
+          "knowable_at"
+        ],
+        "citations": [
+          "E1"
+        ],
+        "unknown_citations": [],
+        "answer": "At 2026-12-07 10:05, the version in effect for checkout prod python_version was `3.10`, and that is also exactly what on-call could have known at that time [E1].",
+        "stop": "stop",
+        "error": null,
+        "measurement_scope": "One cloud investigation per scenario, 15-second deadline, excludes evidence loading and browser rendering"
+      }
+    },
+    {
+      "scenario": "payments-postgres",
+      "records": 7,
+      "question": "At 2026-12-09 14:00, what was in effect for payments prod postgres_version, and what could on-call have known?",
+      "local_pipeline": {
+        "median_ms": 0.92,
+        "p95_ms": 1.23,
+        "model_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "citations": [
+          "P5"
+        ]
+      },
+      "cloud": {
+        "status": "completed",
+        "model": "gemini-3.5-flash-lite",
+        "usage": {
+          "calls": 3,
+          "input_tokens": 4438,
+          "output_tokens": 196,
+          "latency_ms": 13814
+        },
+        "request_attempts": 3,
+        "responses_with_metadata": [
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1245,
+              "candidatesTokenCount": 103,
+              "totalTokenCount": 1348,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1245
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          },
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1541,
+              "candidatesTokenCount": 17,
+              "totalTokenCount": 1558,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1541
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          },
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1652,
+              "candidatesTokenCount": 76,
+              "totalTokenCount": 1728,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1652
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          }
+        ],
+        "tools": [
+          "value_at",
+          "knowable_at",
+          "get_evidence"
+        ],
+        "citations": [
+          "P5"
+        ],
+        "unknown_citations": [],
+        "answer": "At 2026-12-09 14:00, postgres_version for payments in prod was `16.2` [P5], and on-call could have known this version because the emergency deploy completed at 13:50 [P5] and was recorded before 14:00 [P5].",
+        "stop": "stop",
+        "error": null,
+        "measurement_scope": "One cloud investigation per scenario, 15-second deadline, excludes evidence loading and browser rendering"
+      }
+    },
+    {
+      "scenario": "refunds-flag",
+      "records": 6,
+      "question": "At 2026-12-08 14:05, what was in effect for refunds prod flag:fast_refunds, and what could on-call have known?",
+      "local_pipeline": {
+        "median_ms": 1.0,
+        "p95_ms": 1.04,
+        "model_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "citations": [
+          "RF1",
+          "RF6"
+        ]
+      },
+      "cloud": {
+        "status": "completed",
+        "model": "gemini-3.5-flash-lite",
+        "usage": {
+          "calls": 3,
+          "input_tokens": 4507,
+          "output_tokens": 260,
+          "latency_ms": 8709
+        },
+        "request_attempts": 3,
+        "responses_with_metadata": [
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1248,
+              "candidatesTokenCount": 111,
+              "totalTokenCount": 1359,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1248
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          },
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1530,
+              "candidatesTokenCount": 22,
+              "totalTokenCount": 1552,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1530
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          },
+          {
+            "model_version": "gemini-3.5-flash-lite",
+            "usage": {
+              "promptTokenCount": 1729,
+              "candidatesTokenCount": 127,
+              "totalTokenCount": 1856,
+              "promptTokensDetails": [
+                {
+                  "modality": "TEXT",
+                  "tokenCount": 1729
+                }
+              ],
+              "serviceTier": "standard"
+            }
+          }
+        ],
+        "tools": [
+          "value_at",
+          "knowable_at",
+          "get_evidence"
+        ],
+        "citations": [
+          "RF6",
+          "RF1"
+        ],
+        "unknown_citations": [],
+        "answer": "At 2026-12-08 14:05, the `refunds` prod flag `flag:fast_refunds` was actually `on` [RF6], but what on-call could have known at that time was `off` [RF1]. \n\nThe flag was changed to `on` at 13:58 [RF6], but this update was only received by the system at 14:20 [RF6]. Prior to that update, the last known state was `off` at 13:30 [RF1].",
+        "stop": "stop",
+        "error": null,
+        "measurement_scope": "One cloud investigation per scenario, 15-second deadline, excludes evidence loading and browser rendering"
+      }
+    }
+  ],
+  "source_commit": "5c2ed0d",
+  "version_note": "Captured before the subsequent Workspace plain-language copy changes. Token and latency observations describe these three specific runs, not guaranteed future calls."
+}

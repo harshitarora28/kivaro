@@ -20,7 +20,7 @@ Show the Workspace and its six evidence records.
 
 ## 0:40–1:20 · Explain the case
 
-Open **Point in time**. Point to **14:05**.
+Open **What happened?**. Point to **14:05**.
 
 > “In this example, refund problems begin at 2:05 in the afternoon. The team wants to know whether the faster refund feature was switched on for customers before that.
 >
@@ -28,7 +28,7 @@ Open **Point in time**. Point to **14:05**.
 
 ## 1:20–2:15 · Explain the two answers
 
-Point to **Known at 14:05**, then **With later evidence**. Open **Answer evidence** under each.
+Point to **What the team knew at 14:05**, then **What later records revealed**. Open **See supporting records** under each.
 
 > “Here are two views of the same moment.
 >
@@ -42,7 +42,7 @@ Point to **Known at 14:05**, then **With later evidence**. Open **Answer evidenc
 
 ## 2:15–3:00 · Show why repeated messages can mislead
 
-Open **Evidence**. Point to the forwarded messages and the staging record.
+Open **Source records**. Point to the forwarded messages and the staging record.
 
 > “There is another complication. A message claims the feature is on for customers, but it came from a record about the testing environment.
 >
@@ -50,7 +50,7 @@ Open **Evidence**. Point to the forwarded messages and the staging record.
 
 ## 3:00–3:45 · Ask the agent
 
-Open **Investigate**, select **Use agent**, and submit the prefilled question. Point to the answer and its source references. The local answer is ready while the optional Gemini response runs.
+Open **Ask the agent**, select **Use agent**, and submit the prefilled question. Point to the answer and its source references. The local answer is ready while the optional Gemini response runs.
 
 > “I can also ask the question directly: was the faster refund feature on when the problems began, and what could the team have known then?
 >
@@ -60,7 +60,7 @@ If a Gemini response has not arrived, continue with the visible local result.
 
 ## 3:45–4:45 · Download the report and close
 
-Return to **Point in time** and click **Download incident report**.
+Return to **What happened?** and click **Download incident report**.
 
 > “Finally, I can download a report for the person taking over the investigation.
 >

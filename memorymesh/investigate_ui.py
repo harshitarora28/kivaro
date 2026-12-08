@@ -59,12 +59,12 @@ def _summary(step: agent.Step) -> str:
 
 
 def show_investigator(mem: Memory, key: str, example: str, *, allow_cloud: bool = True) -> None:
-    st.subheader("Investigate")
+    st.subheader("Ask about this incident")
     cloud_available = allow_cloud and llm.available()
     with st.form(f"inv_{key}"):
         q = st.text_input("Question", value=example)
         cloud = cloud_available and st.checkbox("Use agent", help="Gemini receives the question and retrieved evidence.")
-        go = st.form_submit_button("Investigate", type="primary")
+        go = st.form_submit_button("Check the records", type="primary")
     state_key = f"investigation_result_{key}"
     result: Investigation | None = st.session_state.get(state_key)
     if result and (result.memory.evidence != mem.evidence or result.memory.policy != mem.policy or go):
@@ -120,8 +120,8 @@ def _show_answer(result: agent.AgentResult) -> None:
         if result.unknown_citations:
             st.warning("Cited records not found in memory: " + ", ".join(result.unknown_citations))
         elif result.cited:
-            st.caption("All cited records verified against the memory: " + ", ".join(result.cited))
-    with st.expander(f"Investigation steps ({len(result.steps)})"):
+            st.caption("Supporting records found: " + ", ".join(result.cited))
+    with st.expander(f"How the answer was checked ({len(result.steps)} steps)"):
         for i, s in enumerate(result.steps, 1):
             st.markdown(f"{i}. {_summary(s)}")
         if usage := result.usage:

@@ -36,11 +36,11 @@ Pick 'history' for timelines or 'before/after' questions without a specific time
 Otherwise 'current'. Copy service and component names as written; use null if absent."""
 
 STATUS_TEXT = {
-    "verified": "Confirmed by a machine record",
-    "verified_disputed": "Confirmed by a machine record; later reports disagree",
-    "reported": "Reported by independent sources; not yet confirmed by a machine record",
-    "disputed": "Disputed",
-    "insufficient": "Insufficient evidence",
+    "verified": "Supported by a system record",
+    "verified_disputed": "Supported by a system record; some messages disagree",
+    "reported": "Reported by people; no system record yet",
+    "disputed": "The records disagree",
+    "insufficient": "Not enough information",
 }
 
 

@@ -12,7 +12,7 @@ from datetime import datetime
 from . import llm
 from .ask import STATUS_TEXT, rule_plan, select_fact
 from .engine import Answer, Memory
-from .resolve import display_component
+from .resolve import display_component, display_environment, display_fact
 
 MAX_STEPS = 8
 
@@ -27,6 +27,8 @@ Rules:
 - Request independent lookups together. Use history for change chronology and conflicts for disagreements.
 - Cite evidence IDs in square brackets, e.g. [E10], for every claim. Use get_evidence when you need an exact quote.
 - If the memory does not contain the answer, say so plainly.
+- Write for an incident lead who may not be a programmer. Say production or testing, and feature switch rather than flag.
+- Replace underscores with spaces in names. Keep internal fact keys and function names out of the final answer.
 - Final answer: at most 150 words, plain prose, conclusion first, no headings."""
 
 
@@ -331,8 +333,8 @@ def _run_local(memory: Memory, question: str) -> AgentResult:
         description = STATUS_TEXT.get(answer["status"], answer["status"])
         return f"**{label}** · {answer['value'] or 'Unknown'} ({description.lower()}).{refs(record_ids)}"
 
-    name = display_component(fact)
-    lines = [f"**{service} / {plan.environment} · {name}**"]
+    name = display_fact(fact)
+    lines = [f"**{service} · {name} · {display_environment(plan.environment)}**"]
     if plan.tool == "history" and not timestamp:
         history = run("history", **scope)
         lines += [f"- From {row['from']} · {row['value']}{refs(row['evidence'].split(', '))}" for row in history[-10:]]
@@ -341,7 +343,7 @@ def _run_local(memory: Memory, question: str) -> AgentResult:
     elif timestamp:
         known = run("knowable_at", **scope, time=timestamp)
         actual = run("value_at", **scope, time=timestamp)
-        lines.extend([summarize(f"Known at {timestamp}", known), summarize("With later evidence", actual)])
+        lines.extend([summarize(f"What the team knew at {timestamp}", known), summarize("What later records revealed", actual)])
     else:
         lines.append(summarize("Latest assessment", run("current_state", **scope)))
 

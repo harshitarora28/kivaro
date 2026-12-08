@@ -13,23 +13,23 @@ from .ask import STATUS_TEXT
 from .engine import VERIFIED_KINDS, Evidence, Memory, Policy
 from .evidence_ui import KIND_LABELS, answer_card, describe, record_caption
 from .investigate_ui import show_investigator
-from .resolve import VOCAB, display_component
+from .resolve import VOCAB, display_component, display_environment, display_fact
 from .review import handoff, parse_csv
 from .sandbox import Sandbox, board, claims_of, flag_record, machine_record
 from .scenario import Scenario
 
 DECISION = {
-    "new": "New fact",
-    "replace": "Supersedes the previous value",
-    "corroborate": "Corroborates the current value",
-    "historical": "Added to history",
-    "coexist": "Recorded for another environment",
-    "planned": "Recorded as a plan",
-    "duplicate_forward": "Copy of an earlier source",
-    "disputed": "Recorded as a dispute",
-    "unresolved_scope": "Environment not stated; set aside",
-    "unresolved": "Unresolved",
-    "no_claim": "No tracked claim",
+    "new": "First record of this change",
+    "replace": "Updates the earlier value",
+    "corroborate": "Supports the earlier record",
+    "historical": "Added to the earlier timeline",
+    "coexist": "Applies to a different place",
+    "planned": "A plan for later",
+    "duplicate_forward": "Copy of an earlier message",
+    "disputed": "Kept as a conflicting report",
+    "unresolved_scope": "Does not say where the change happened",
+    "unresolved": "Needs clarification",
+    "no_claim": "No supported change found",
 }
 KINDS = {"chat": "Chat message", "plan": "Plan", "doc": "Document"}
 RECORDING_TIME = "14:05"
@@ -95,8 +95,8 @@ def _add(sb: Sandbox, text: str, source: str, kind: str, arrival: str, fwd: str)
 def show_sandbox(scenarios: dict[str, Scenario], import_page: StreamlitPage, recording_csv: Path) -> None:
     sb = _sb()
     intro, controls = st.columns([4, 1], vertical_alignment="bottom")
-    intro.title("Incident workspace")
-    intro.write("Track changes to services and reconstruct what was in effect at the time of an incident.")
+    intro.title("Incident review")
+    intro.write("Check which changes were active when a problem began, and see the records behind each answer.")
 
     with controls.popover("Workspace settings", icon=":material/tune:", width="stretch"):
         example = st.selectbox("Example incident", list(scenarios), format_func=lambda key: scenarios[key].title)
@@ -130,7 +130,7 @@ def show_sandbox(scenarios: dict[str, Scenario], import_page: StreamlitPage, rec
     _overview(memory, import_page)
     incident_time = st.session_state.get("workspace_recording_time") or st.session_state.get("workspace_import_time")
     if name := st.session_state.get("workspace_import_name"):
-        st.caption(f"Imported case · {name} · UTC")
+        st.caption(f"Records loaded · {name} · times shown in UTC")
     if incident_time:
         _results(sb, memory, incident_time, utc=True)
     entry_col, recent_col = st.columns([1.45, 1], gap="medium")
@@ -150,19 +150,21 @@ def _overview(memory: Memory, import_page: StreamlitPage) -> None:
             detail.markdown("**Start with a source record**")
             detail.write("Add a deploy or flag change here, or import a Slack channel export or evidence CSV.")
         elif disputes:
-            detail.markdown(f"**{len(disputes)} {'record was' if len(disputes) == 1 else 'records were'} marked disputed**")
-            detail.write("Open the Evidence tab to see why those records were disputed.")
+            detail.markdown(f"**{len(disputes)} {'record needs' if len(disputes) == 1 else 'records need'} a closer look**")
+            detail.write("Some records disagree. Open Source records to see how each was used.")
         else:
             last_received = max(record.arrival for record in memory.evidence.values())
-            detail.markdown("**Evidence is ready to review**")
-            detail.write(f"Latest record received at {last_received:%H:%M}. Open Point in time to compare the two assessments.")
+            detail.markdown("**Your records are ready**")
+            detail.write(
+                f"Latest record received at {last_received:%H:%M}. Open What happened? to compare what the team knew with later findings."
+            )
         action.page_link(import_page, label="Import evidence", icon=":material/arrow_forward:", icon_position="right", width="stretch")
 
     metrics = (
-        ("Evidence records", len(memory.evidence)),
-        ("Tracked services", len({service for service, _ in memory.entities()})),
-        ("Machine records", sum(record.kind in VERIFIED_KINDS and not record.forwarded_from for record in memory.evidence.values())),
-        ("Forwarded copies", sum(record.forwarded_from is not None for record in memory.evidence.values())),
+        ("Records reviewed", len(memory.evidence)),
+        ("Systems covered", len({service for service, _ in memory.entities()})),
+        ("System records", sum(record.kind in VERIFIED_KINDS and not record.forwarded_from for record in memory.evidence.values())),
+        ("Forwarded messages", sum(record.forwarded_from is not None for record in memory.evidence.values())),
     )
     with st.container(key="workspace_metrics"):
         for column, (label, value) in zip(st.columns(len(metrics)), metrics, strict=True):
@@ -174,9 +176,9 @@ def _entry(sb: Sandbox) -> None:
     if error := st.session_state.pop("sandbox_error", None):
         st.error(error)
     entry = st.radio(
-        "Record type", ["Deploy record", "Message", "Flag change"], horizontal=True, key="sb_entry", label_visibility="collapsed"
+        "Record type", ["Software update", "Message", "Feature switch"], horizontal=True, key="sb_entry", label_visibility="collapsed"
     )
-    if entry == "Flag change":
+    if entry == "Feature switch":
         _flag_form(sb)
     elif entry == "Message":
         _message_form(sb)
@@ -234,16 +236,18 @@ def _flag_form(sb: Sandbox) -> None:
     with st.form("sb_flag", border=False):
         f1, f2 = st.columns(2)
         f3, f4 = st.columns(2)
-        service = f1.text_input("Service", value="orders")
-        env = f2.selectbox("Environment", sorted(VOCAB.environments, key=lambda e: (e != "prod", e)), key="sb_flag_env")
-        flag = f3.text_input("Flag", value="fast_refunds")
-        state = f4.selectbox("State", ["on", "off"])
+        service = f1.text_input("Affected system", value="orders")
+        env = f2.selectbox(
+            "Where", sorted(VOCAB.environments, key=lambda e: (e != "prod", e)), format_func=display_environment, key="sb_flag_env"
+        )
+        flag = f3.text_input("Feature name", value="fast_refunds")
+        state = f4.selectbox("Switched", ["on", "off"])
         g1, g2 = st.columns(2)
-        event = g1.text_input("Effective at", value=_next_time(sb), key="sb_flag_eff")
-        rarr = g2.text_input("Received at", value=_next_time(sb), key="sb_flag_arr")
-        if st.form_submit_button("Record flag change", type="primary"):
+        event = g1.text_input("Changed at", value=_next_time(sb), key="sb_flag_eff")
+        rarr = g2.text_input("Record received at", value=_next_time(sb), key="sb_flag_arr")
+        if st.form_submit_button("Add feature switch", type="primary"):
             if not service.strip() or not flag.strip():
-                st.session_state.sandbox_error = "Enter a service and a flag name."
+                st.session_state.sandbox_error = "Enter the affected system and feature name."
             else:
                 _add(sb, flag_record(service, env, flag, state, event.strip()), "flag-service", "flag_change", rarr, "")
             st.rerun()
@@ -254,12 +258,14 @@ def _record_form(sb: Sandbox) -> None:
         r1, r2 = st.columns(2)
         r3, r4 = st.columns(2)
         rkind = r1.selectbox(
-            "Source", ["deploy_log", "runtime_probe"], format_func={"deploy_log": "Deploy pipeline", "runtime_probe": "Runtime probe"}.get
+            "Source",
+            ["deploy_log", "runtime_probe"],
+            format_func={"deploy_log": "Software release log", "runtime_probe": "Observed on the system"}.get,
         )
-        service = r2.text_input("Service", value="orders")
-        env = r3.selectbox("Environment", sorted(VOCAB.environments, key=lambda e: (e != "prod", e)))
+        service = r2.text_input("Affected system", value="orders")
+        env = r3.selectbox("Where", sorted(VOCAB.environments, key=lambda e: (e != "prod", e)), format_func=display_environment)
         comp = r4.selectbox(
-            "Component",
+            "Software",
             sorted(VOCAB.components),
             index=sorted(VOCAB.components).index("node"),
             format_func=lambda c: display_component(f"{c}_version"),
@@ -267,12 +273,12 @@ def _record_form(sb: Sandbox) -> None:
         r5, r6, r7 = st.columns(3)
         version = r5.text_input("Version", value="18.19")
         event = r6.text_input(
-            "Effective at", value=_next_time(sb), help="When the change took effect. Earlier than the received time for a delayed record."
+            "Changed at", value=_next_time(sb), help="When the change happened. This can be earlier than when its record arrived."
         )
-        rarr = r7.text_input("Received at", value=_next_time(sb))
-        if st.form_submit_button("Record deploy evidence", type="primary"):
+        rarr = r7.text_input("Record received at", value=_next_time(sb))
+        if st.form_submit_button("Add software update", type="primary"):
             if not version.strip() or not service.strip():
-                st.session_state.sandbox_error = "Enter a service and a version."
+                st.session_state.sandbox_error = "Enter the affected system and software version."
             else:
                 src = "deploy-pipeline" if rkind == "deploy_log" else "runtime-probe"
                 _add(sb, machine_record(rkind, service, env, comp, version.strip(), event.strip()), src, rkind, rarr, "")
@@ -286,19 +292,28 @@ def _results(sb: Sandbox, m: Memory, incident_time: str | None = None, *, utc: b
     now = max(r.arrival for r in sb.rows)
     query_time = incident_time or f"{now:%H:%M}"
     if incident_time:
-        st.caption(f"Incident time · {incident_time} UTC")
+        st.caption(f"Problem started at · {incident_time} UTC")
 
-    query, current, records, investigate = st.tabs(["Point in time", "Current state", "Evidence", "Investigate"])
+    query, current, records, investigate = st.tabs(["What happened?", "Latest status", "Source records", "Ask the agent"])
     with query:
         _point_in_time(m, query_time, utc=utc)
     with current:
-        st.subheader(f"Current state · {now:%H:%M}")
+        st.subheader(f"Latest status · {now:%H:%M}")
         rows = board(m, at=now)
         if rows:
             df = pd.DataFrame(rows)
             df["Status"] = [STATUS_TEXT.get(s.replace(" ", "_"), s) for s in df["Status"]]
-            df = df.rename(columns={"Component": "Fact", "Believed version": "Value", "Why": "Basis"}).drop(columns=["Disagreeing sources"])
-            st.dataframe(df, hide_index=True, width="stretch", column_config={"Basis": st.column_config.TextColumn(width="large")})
+            df["Environment"] = df["Environment"].map(display_environment)
+            df = df.rename(
+                columns={
+                    "Service": "System",
+                    "Component": "What changed",
+                    "Environment": "Where",
+                    "Believed version": "Value",
+                    "Why": "Why",
+                }
+            ).drop(columns=["Disagreeing sources"])
+            st.dataframe(df, hide_index=True, width="stretch", column_config={"Why": st.column_config.TextColumn(width="large")})
         else:
             st.caption("No current values yet.")
     with records:
@@ -308,22 +323,22 @@ def _results(sb: Sandbox, m: Memory, incident_time: str | None = None, *, utc: b
         service = st.session_state.get("tt_svc")
         attribute = st.session_state.get("tt_attr")
         env = st.session_state.get("tt_env")
-        scope = f" for {service} {env} {display_component(attribute)}" if service and attribute and env else ""
-        question = f"At {when}, what was in effect{scope}, and what could on-call have known?"
+        scope = f" for {service} in {display_environment(env)} ({display_fact(attribute)})" if service and attribute and env else ""
+        question = f"At {when}, what was active{scope}, and what could the team have known then?"
         show_investigator(m, "workspace", question)
 
 
 def _point_in_time(m: Memory, query_time: str, *, utc: bool) -> None:
     keys = m.entities()
     if keys:
-        st.subheader("Point-in-time query")
+        st.subheader("When did the problem start?")
         q1, q2, q3, q4 = st.columns(4)
-        svc = q1.selectbox("Service", sorted({e for e, _ in keys}), key="tt_svc")
-        attr = q2.selectbox("Fact", sorted(a for e, a in keys if e == svc), format_func=display_component, key="tt_attr")
+        svc = q1.selectbox("Affected system", sorted({e for e, _ in keys}), key="tt_svc")
+        attr = q2.selectbox("What to check", sorted(a for e, a in keys if e == svc), format_func=display_fact, key="tt_attr")
         envs = sorted({c.env for c in m.claims_for(svc, attr) if c.env}, key=lambda e: (e != "prod", e)) or ["prod"]
-        env = q3.selectbox("Environment", envs, key="tt_env")
+        env = q3.selectbox("Where", envs, format_func=display_environment, key="tt_env")
         when = q4.text_input(
-            "Time", value=query_time, key="tt_at", help="HH:MM, or YYYY-MM-DD HH:MM for another date. Imported times use UTC."
+            "Problem started at", value=query_time, key="tt_at", help="Use UTC. Enter HH:MM, or YYYY-MM-DD HH:MM for another date."
         )
         try:
             at = datetime.strptime(when.strip(), "%Y-%m-%d %H:%M") if " " in when.strip() else _hhmm(when)
@@ -335,9 +350,12 @@ def _point_in_time(m: Memory, query_time: str, *, utc: bool) -> None:
             known = m.value_at(svc, attr, env, at=at, known_at=at)
             t1, t2 = st.columns(2)
             with t1:
-                answer_card(f"Known at {at:%H:%M}", known, m, show_records=True)
+                answer_card(f"What the team knew at {at:%H:%M}", known, m, show_records=True)
             with t2:
-                answer_card("With later evidence", retro, m, show_records=True)
+                answer_card("What later records revealed", retro, m, show_records=True)
+            st.caption(
+                "The first answer uses records available when the problem began. The second also includes records that arrived later."
+            )
             st.download_button(
                 "Download incident report",
                 handoff(m, svc, env, at, utc=utc, attribute=attr),
@@ -359,12 +377,15 @@ def _evidence_table(sb: Sandbox, m: Memory) -> None:
             {
                 "Received": f"{ev.arrival:%H:%M}",
                 "ID": ev.id,
-                "Author": ev.source,
+                "Source": ev.source,
                 "Message": describe(ev),
                 "Forwarded from": ev.forwarded_from or "",
-                "Recorded as": "; ".join(f"{c.entity} {display_component(c.attribute)} {c.value} ({c.env or 'unscoped'})" for c in cl)
+                "What it says": "; ".join(
+                    f"{c.entity} · {display_fact(c.attribute)} · {c.value} · {display_environment(c.env) if c.env else 'location not stated'}"
+                    for c in cl
+                )
                 or "—",
-                "Decision": DECISION.get(first[ev.id].action, first[ev.id].action) if ev.id in first else "",
+                "How it was used": DECISION.get(first[ev.id].action, first[ev.id].action) if ev.id in first else "",
             }
         )
     st.dataframe(pd.DataFrame(log), hide_index=True, width="stretch", column_config={"Message": st.column_config.TextColumn(width="large")})

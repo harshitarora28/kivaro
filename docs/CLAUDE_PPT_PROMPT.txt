@@ -1,0 +1,103 @@
+Create a formal, editable PowerPoint presentation of EXACTLY SEVEN SLIDES for a hackathon jury. The audience may not be technical. Use only the verified facts below. Produce the deck, with concise speaker notes and source notes, rather than just an outline.
+
+PROJECT
+Product name: Kivaro.
+Presenter: Harshit Arora.
+Track: Artificial Intelligence (AI).
+Assigned Project ID: leave a clearly labelled blank for me to fill. Do not substitute the challenge code.
+Mapped challenge: SNH-AI-03 — Conflict-Aware Long-Term AI Memory.
+Repository: https://github.com/harshitarora28/kivaro
+
+DESIGN AND LANGUAGE
+Use a restrained formal 16:9 design with cream background, dark green headings, generous space and readable text. Make charts, workflow and tables editable. No decorative AI robots, invented logos, fake screenshots, invented endorsements or dense paragraphs. Use plain language on the slides. Explain technical terms in speaker notes. Use roughly 28–36 pt headings and 18–22 pt body text, with readable compact tables. Avoid overflow. Do not copy raw code identifiers into the jury-facing narration.
+
+Keep the first FIVE slides in the exact supplied section order. Slides 6 and 7 add measured evaluation and the AI checklist. Total is seven, including the cover.
+
+SLIDE 1 — 01 Basic Information
+Include Full name, Track Name, Project ID and Project Title.
+Use Harshit Arora, Artificial Intelligence, a blank Project ID, and Kivaro. A plain subtitle can be 'A clearer account of conflicting incident records.'
+
+SLIDE 2 — 02 Problem & Context
+Include the problem statement, target users/stakeholders, operational relevance, and mapped challenge.
+Problem: records and messages about a software incident can be late, copied, contradictory, planned rather than completed, or about testing rather than production. Simply accepting the latest message can produce a wrong current or historical belief.
+Users: on-call engineers, incident leads and operational reviewers.
+Value: help reconstruct a checkable timeline and hand findings to the next person. This expected value has not been measured as saved staff time.
+Map to SNH-AI-03. Kivaro resolves conflicting memory using time, source provenance and context. It retains old states as historical while selecting current answers.
+
+SLIDE 3 — 03 Solution Overview
+Include an editable architecture/workflow, technologies and what the submitted prototype contains.
+Workflow: CSV/Slack/manual records/runtime observation -> extraction and name matching -> evidence store with event time, arrival time and forwarding links -> conflict resolution -> local or Gemini investigator -> cited answers and downloadable report.
+Technologies: Python 3.11+, Streamlit, Pydantic, SQLite, optional Google Gemini API.
+Built prototype includes Workspace, CSV and Slack import, SQLite persistence for imported cases, software versions and feature switches, historical and knowable-at-time queries, investigator tools, four walkthroughs, report export and evaluation results. Manual Workspace edits are session-local.
+
+SLIDE 4 — 04 Track-specific Guidance: AI
+Use ONLY the AI block. Approach: tool-using agents, optional GenAI structured extraction, and NLP name resolution. The deterministic memory engine decides which facts are supported. The language model can plan queries and explain tool results.
+Pipeline: question -> validated read-only memory tools -> compare what happened with what was knowable -> inspect records/conflicts -> cited answer. There are seven tools and a maximum of eight model turns, not a maximum of eight individual tool calls.
+Optional model: Google Gemini 3.5 Flash-Lite. Local investigation works without a model/key. UI import extraction is local. Workspace/Walkthrough cloud investigation is optional.
+There are no embeddings, vector database, computer vision, speech, multimodal pipeline or fine-tuning. Do not invent an embedding RAG architecture.
+
+SLIDE 5 — 05 Impact & Demo Summary
+Include expected value, differentiators and demo flow. Expected value: reduce manual reconstruction effort and improve handoff clarity; no percentage efficiency or time-saving claim.
+Differentiators: separate event time from discovery time; count explicitly linked forwards as one source; keep production/testing apart; retain conflicts and provide record citations.
+Demo: load/import the six-record refunds case -> set Problem started at to 2026-12-08 14:05 -> What happened? -> compare What the team knew at 14:05 with What later records revealed -> See supporting records -> Source records -> Ask the agent / Check the records -> Download incident report.
+Case truth: RF1 says production feature off at 13:30. A staging change happens at 13:50 and is forwarded, with one copy misstating production. RF6 arrives at 14:20 and records a production on event at 13:58. At 14:05 the team could have concluded off using RF1. Later records establish on using RF6. The change preceded the example problem by seven minutes. This timing identifies a change to investigate; it does not prove the cause.
+
+SLIDE 6 — Evaluation Metrics
+Main chart: point-in-time resolution accuracy. Use the SAME 0–100% scale for Kivaro, deployment-log baseline and latest-message baseline. Label the scope clearly: local pipeline on generated benchmark data, not Gemini accuracy.
+Dataset: 240 generated test incidents, 2,248 messages, 930 time-specific questions, eight services, Python/Node.js/PostgreSQL.
+Verified values:
+System | Point-in-time accuracy (higher is better) | Genuine updates accepted (higher is better) | False updates accepted (lower is better)
+Latest message wins | 501/930 = 53.9% | 210/210 = 100.0% | 489/578 = 84.6%
+Prefer deployment logs | 612/930 = 65.8% | 148/210 = 70.5% | 93/578 = 16.1%
+Kivaro | 800/930 = 86.0% | 173/210 = 82.4% | 93/578 = 16.1%
+
+Main comparison: +20.2 PERCENTAGE POINTS accuracy versus deployment logs, calculated from 800/930 minus 612/930. Genuine updates accepted improve by +11.9 points. False-update acceptance is equal for the two systems at 16.1%. Do not say Kivaro beats every baseline on every measure: latest-message wins accepts 100% of genuine updates but also 84.6% of false updates.
+Kivaro accuracy interval: 83.8–88.5%, 95% incident-cluster bootstrap. Put definitions and intervals in notes if the slide is too dense.
+Additional evidence, preferably compact callouts or notes: version extraction 35/40 = 87.5%, F1 0.91; feature-switch extraction 21/22 = 95.5%, F1 0.94. 141 automated tests passed at latest verification.
+No real-company accuracy or independent user study is claimed. The benchmark generator and policy were developed together.
+
+SLIDE 7 — AI Track Checklist
+Include model/provider, datasets, fine-tuning, training time, token usage for three scenarios, latency, GPU/VRAM/memory, embeddings/vector DB and agent pipeline.
+Model/provider: Gemini 3.5 Flash-Lite, model ID gemini-3.5-flash-lite, Google Gemini API. Local mode is rule-based and uses zero model tokens.
+Datasets: the generated resolution set above; primary held-out extraction sets of 40 version messages and 22 feature-switch messages. Notes may list 59 development and 36 earlier held-out version messages separately.
+Fine-tuning: none. Project training time: not applicable; no model was trained by the project.
+Local GPU: none, 0 GB GPU VRAM. Cloud inference hardware: managed by Google, not measured.
+Python backend measurement process: 40.05 MiB working set, 40.91 MiB observed peak. This excludes the Streamlit server/browser and Google's model infrastructure.
+Embeddings/vector DB: none. SQLite stores imported source records. Structured memory tools provide retrieval.
+Actual measured cloud usage:
+Case | Model calls | Input tokens | Output tokens | Total tokens | Agent wall time
+Checkout / Python | 2 | 2,786 | 158 | 2,944 | 14.214 s
+Payments / PostgreSQL | 3 | 4,438 | 196 | 4,634 | 13.814 s
+Refunds / feature switch | 3 | 4,507 | 260 | 4,767 | 8.709 s
+
+Use input/output tokens and latency in a readable native table. Total tokens are supplied for arithmetic checking and can go in notes. The timing is the whole multi-turn cloud-agent loop, not one model call and not browser response time. These are single observed runs per scenario, measured on 9 December 2026 IST with a 15-second deadline. Do not invent p95/average production latency or a cost from these observations. Input/output totals come from provider usageMetadata, aggregated over the turns. All three investigations completed and cited record IDs that exist; this does not establish a 100% general answer-accuracy rate.
+
+Local full backend workflow, optional in notes:
+Case | Local median | Local p95 | Model usage
+Checkout / Python | 1.27 ms | 1.30 ms | 0 model calls / 0 tokens
+Payments / PostgreSQL | 0.92 ms | 1.23 ms | 0 model calls / 0 tokens
+Refunds / feature switch | 1.00 ms | 1.04 ms | 0 model calls / 0 tokens
+Method: 5 warmups + 100 runs, includes input file reading, extraction, memory rebuild, local investigation and Markdown report generation. Excludes browser rendering and network. Windows 11, Python 3.12.10. Do not mix these measurements with the earlier narrower demo_metrics timing scope. Keep ms and seconds distinct.
+
+BOUNDARIES YOU MUST PRESERVE
+- Project ID stays blank. It cannot be calculated from SNH-AI-03.
+- The current graph visualizes explicit forwarding relationships in Import review. Do not claim a complete general-purpose memory/knowledge graph UI.
+- Dependency handling is limited to provenance/forward links and evidence/claim relationships. No arbitrary dependency inference engine is implemented.
+- The engine updates resolved values, support and history. Do not invent a general semantic partial-memory merge or a distinct implemented 'modify' operator.
+- Rejected/conflicting evidence can remain stored while being excluded from the chosen answer. Original evidence being append-only does not mean current memory is never updated.
+- Confidence labels are qualitative; do not convert 'high' to a made-up probability.
+- Machine-record categories are supplied by the operator. They are not authenticated live deployment connectors.
+- No hosted public application, multi-user authentication, real deployment connector, customer adoption or measured ROI is claimed.
+- The app is for reconstructing state from records. Do not present it as a proven root-cause or causal-inference engine.
+- Claude is authoring this deck. Claude is not the project's runtime agent. Do not insert Claude, GPT, OpenAI, LangChain, Neo4j, Pinecone, Redis, React or FastAPI into the architecture.
+- Unknown facts stay 'Not measured', 'Not applicable', or blank as appropriate. Never estimate missing facts to make the deck look complete.
+- The cloud measurements describe the measured build at source commit 5c2ed0d, before subsequent plain-language copy changes. They are observations, not guaranteed future token budgets or a production SLA.
+
+SOURCE NOTES
+Project source: README.md; memorymesh/engine.py; memorymesh/agent.py; memorymesh/review_ui.py; memorymesh/sandbox_ui.py; examples/refunds-incident.csv; results/results.json; results/extraction_bench.json; results/presentation_audit.json; docs/SLIDE_REQUIREMENTS_AUDIT.txt.
+Official challenge: https://snh.hiringspectov.com/tracks/ai/
+Official model: https://deepmind.google/models/gemini/flash-lite/
+Use these supplied facts as the source of truth. Do not browse and substitute generic product/model benchmark claims for this project's measured results.
+
+FINAL CHECK BEFORE DELIVERING
+Exactly seven slides. First five headings match the supplied format. All required AI checklist fields addressed. Correct denominators, units and percentage-point differences. No unsupported implemented features. Editable chart/table/workflow. Every slide rendered and checked for clipping. Project ID remains fillable. Supply concise speaker notes suitable for a nontechnical jury and a deck designed to support a five-minute explanation.

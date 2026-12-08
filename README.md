@@ -42,19 +42,19 @@ The included incidents are authored examples and generated evaluation data. The 
 After [installation](#12-run-it-locally), open the Streamlit address shown in the terminal.
 
 1. Open **Workspace** and click **Load recording case**. Six records describe a faster-refunds feature and a customer problem at 14:05 UTC.
-2. Open **Point in time**. Compare **Known at 14:05** with **With later evidence**, then open **Answer evidence**.
-3. Ask the prefilled question in **Investigate**, or download the incident report from **Point in time**.
+2. Open **What happened?**. Compare **What the team knew at 14:05** with **What later records revealed**, then open **See supporting records**.
+3. Ask the prefilled question in **Ask the agent**, or download the incident report from **What happened?**.
 
 | View | What it establishes |
 |---|---|
-| Known at 14:05 | The available production record said the feature was off |
-| With later evidence | A record received at 14:20 says it was switched on at 13:58 |
+| What the team knew at 14:05 | The available production record said the feature was off |
+| What later records revealed | A record received at 14:20 says it was switched on at 13:58 |
 | Evidence | The staging change and its forwarded copies remain traceable to their source |
 | Incident report | The two answers, supporting record identifiers, conflicts, and review context |
 
 The feature was on seven minutes before the example problem began. That timing identifies a change to investigate. It does not establish the cause of the problem.
 
-For a fresh case, clear the Workspace and add a deployment, feature-flag change, or message. **Import** accepts a CSV or one Slack channel-day JSON export. Choose a file and click **Import and open Workspace**. An existing import also has an **Open in Workspace** button. The Workspace opens with the original records and UTC dates, ready for a time-specific query. For the refunds recording, set **Time** to `2026-12-08 14:05`. Four checkpoint-based cases are available in **Walkthrough**.
+For a fresh case, clear the Workspace and add a deployment, feature-flag change, or message. **Import** accepts a CSV or one Slack channel-day JSON export. Choose a file and click **Import and open Workspace**. An existing import also has an **Open in Workspace** button. The Workspace opens with the original records and UTC dates, ready for a time-specific query. For the refunds recording, set **Problem started at** to `2026-12-08 14:05`. Four checkpoint-based cases are available in **Walkthrough**.
 
 ## 2. The problem
 
@@ -217,7 +217,7 @@ Kivaro answers **800 of 930** time-specific questions correctly. Against the dep
 
 Extraction inputs and results are in [data/](data) and [extraction_bench.json](results/extraction_bench.json). Version sets include 59 development messages, 36 earlier held-out messages, and the 40-message v2 set. The primary version figure uses v2.
 
-The benchmark uses the local pipeline. Gemini has been exercised in a live tool-call investigation, but its accuracy, representative token cost, and end-to-end latency have not been established by these results. No model was trained or fine-tuned. The application runs on CPU without embeddings or a vector database.
+The accuracy benchmark uses the local pipeline. Gemini was separately measured on three example investigations. Its general answer accuracy and production performance have not been established. No model was trained or fine-tuned. The application runs on CPU without embeddings or a vector database.
 
 ```powershell
 python -m pytest
@@ -238,6 +238,18 @@ Measured on Windows 11, Python 3.12.10, using CPU only. Each case has five warmu
 | Payments / PostgreSQL | 7 | 0.55 ms | 0.59 ms | 0 / 0 |
 
 All three use the local investigator with zero model calls. These figures are local pipeline timings, rather than cloud or user-perceived UI latency. The [measurement record](results/demo_metrics.json) includes the capture time and environment. Reproduce the method with `python -m eval.demo_metrics`. Values vary by machine and run.
+
+### Observed Gemini usage
+
+The following are three single live runs of the multi-turn Gemini investigator, measured on 9 December 2026 IST. Tokens come from the provider's usage metadata. Wall time covers the agent loop and tools, excluding input loading and browser rendering.
+
+| Scenario | Model calls | Input tokens | Output tokens | Agent wall time |
+|---|---|---|---|---|
+| Checkout / Python | 2 | 2,786 | 158 | 14.214 s |
+| Payments / PostgreSQL | 3 | 4,438 | 196 | 13.814 s |
+| Refunds / feature switch | 3 | 4,507 | 260 | 8.709 s |
+
+All three completed with citations to existing records. These observations do not establish general answer accuracy, browser latency, or a production service guarantee. They precede the subsequent plain-language copy changes, so future token totals can differ. The [raw capture](results/presentation_audit.json) records the model version, each response's usage metadata, timing scope, and the backend measurement process's observed 40.91 MiB peak working set. It excludes Streamlit/browser memory and Google's inference infrastructure. Run `python -m eval.presentation_audit --cloud` with a configured key to capture another set.
 
 Other measurements are available through `python -m eval.scaling` and, with credentials, `python -m eval.llm_usage`. CI runs linting, tests, and both primary benchmarks on pushes and pull requests. The [technical report](docs/TECHNICAL_REPORT.md) explains the protocol, ablations, and documented failure modes.
 

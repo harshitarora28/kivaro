@@ -1,0 +1,90 @@
+KIVARO — SLIDE REQUIREMENTS AND EVIDENCE AUDIT
+Reviewed 9 December 2026, Asia/Calcutta
+
+1. CHALLENGE ALIGNMENT
+Official source: https://snh.hiringspectov.com/tracks/ai/
+Mapped challenge: SNH-AI-03, Conflict-Aware Long-Term AI Memory.
+Overall assessment: strong alignment with the central memory-resolution problem, with bounded graph, dependency, and semantic-merge scope. No numerical compliance score is justified.
+
+Temporal validity — IMPLEMENTED. Original event time and evidence arrival time are separate. Historical state and what was knowable are queried independently.
+Provenance — IMPLEMENTED FOR EXPLICIT LINKS. Original author and forwarded-from chains are tracked. Copies without links remain a limitation.
+Contradictions — IMPLEMENTED. Conflicts are retained and a resolution policy selects, disputes, or withholds a value.
+Context-aware retrieval — IMPLEMENTED FOR SERVICE / ATTRIBUTE / ENVIRONMENT. This is structured context, not a universal conversational-context system.
+Confidence — IMPLEMENTED AS QUALITATIVE LABELS. The labels are not calibrated probabilities.
+Replace / coexist — IMPLEMENTED. The resolved value can change, and production/testing facts remain separate.
+Modify — BOUNDED. Support and historical interpretation can be revised. There is no general free-form semantic memory merge and no separate 'modify' decision enum.
+Reject — BOUNDED. Unsupported, duplicate, planned, or conflicting claims can be excluded from the current answer while the input is preserved. This is not physical deletion of every rejected record.
+Dependency relationships — PARTIAL. Forwarding dependencies and evidence-to-claim links exist. General dependency reasoning across arbitrary facts is not implemented.
+Memory graph — PARTIAL. Import review visualizes an explicit forwarding chain. There is no full interactive graph of entities, facts, supersession, and inferred dependencies.
+Conflicting-information demonstration — IMPLEMENTED. Six-record refunds case plus four walkthrough scenarios.
+Long-term storage — LOCAL SQLITE FOR IMPORTED CASES. Workspace edits are session-local. No hosted multi-tenant long-term memory service is claimed.
+
+Preserving original records is deliberate. The raw evidence is append-only, while resolved current memory changes and the earlier value remains historically valid. Do not describe the project as merely appending competing memories without resolving them.
+
+2. REQUIRED SLIDE CONTENT — WHAT WE HAVE
+Basic information — Harshit Arora; AI track; title Kivaro. Project ID intentionally left blank for the presenter.
+Problem/context — conflicting operational information, intended incident responders, expected handoff/review value, SNH-AI-03 mapping.
+Architecture/workflow — records -> extraction/name resolution -> provenance + two-time memory -> resolution -> local/Gemini tools -> cited answer/report.
+Technologies — Python 3.11+, Streamlit, Pydantic, SQLite; optional Google Gemini API.
+Submitted prototype scope — workspace, CSV/Slack import, persistent imported cases, version/feature-switch tracking, two-time queries, agent, reports, examples, benchmark UI and tests.
+AI approach — agents + optional GenAI structured extraction + NLP name resolution. No embeddings, vector DB, or multimodal pipeline.
+Expected impact — less manual timeline reconstruction and clearer handoffs. Measured user productivity improvement is unavailable.
+Models — Google Gemini 3.5 Flash-Lite, model ID gemini-3.5-flash-lite. Local path is deterministic rules, not a locally hosted LLM.
+Dataset — generated resolution test set: 240 incidents, 2,248 messages, 930 time questions, eight services, Python/Node.js/PostgreSQL. Extraction sets: 59 development; 36 earlier held-out; primary 40-message v2; separate 22-message flags.
+Fine-tuning/training — none performed by this project. Project training time is not applicable.
+Tokens — actual provider metadata captured for three representative cloud runs below.
+Latency — cloud-agent wall time below. Local full backend workflow separately measured. Full browser response time is not measured.
+GPU/VRAM — no local GPU used; local GPU VRAM 0. Google's inference hardware is provider-managed and unknown.
+Memory — backend measurement process working set 40.05 MiB, peak 40.91 MiB. Excludes Streamlit server/browser and Google infrastructure.
+Quality checks — 141 tests passing at the latest verification, plus lint/format checks.
+
+3. RESOLUTION METRICS — RECALCULATED FROM COUNTS
+System | Point-in-time accuracy (higher is better) | Genuine updates accepted (higher is better) | False updates accepted (lower is better)
+Latest message wins | 501/930 = 53.9% | 210/210 = 100.0% | 489/578 = 84.6%
+Prefer deployment logs | 612/930 = 65.8% | 148/210 = 70.5% | 93/578 = 16.1%
+Kivaro | 800/930 = 86.0% | 173/210 = 82.4% | 93/578 = 16.1%
+
+Accuracy gain over deployment logs = 100 * (800/930 - 612/930) = 20.215... percentage points -> +20.2 pts.
+Genuine-update acceptance gain over deployment logs = 100 * (173/210 - 148/210) = 11.904... points -> +11.9 pts.
+False-update acceptance difference versus deployment logs = 0.0 points. Do not claim a measured improvement on this metric.
+Accuracy gain over latest-message baseline = 100 * (800/930 - 501/930) = 32.150... points -> +32.2 pts. Calculate from unrounded counts.
+Kivaro accuracy 95% incident-cluster bootstrap interval: 83.8–88.5%.
+Paired accuracy gain interval versus deployment logs: +16.5 to +23.8 points.
+Local version extraction v2: 35/40 = 87.5%, F1 0.90625 (display 0.91).
+Local flag extraction: 21/22 = 95.4545...% (display 95.5%), F1 0.941176... (display 0.94).
+This evaluates the local pipeline on generated incidents. It is not a Gemini answer-accuracy benchmark or real-company validation.
+
+4. NEW LIVE CLOUD MEASUREMENTS
+Case | Model calls | Input tokens | Output tokens | Total tokens | Agent wall time
+Checkout / Python | 2 | 2,786 | 158 | 2,944 | 14.214 s
+Payments / PostgreSQL | 3 | 4,438 | 196 | 4,634 | 13.814 s
+Refunds / feature switch | 3 | 4,507 | 260 | 4,767 | 8.709 s
+
+Method: one live investigation per case, using actual Gemini usageMetadata and the model response's modelVersion. Agent wall time includes the multi-turn model/tool loop. A 15-second deadline was applied. Excludes evidence loading, browser rendering and human interaction. All three completed and cited existing records. This does not establish calibrated answer quality or production latency percentiles. Output counts include any reported thinking-token count under the project's accounting method. Source results/presentation_audit.json.
+Measured source revision: 5c2ed0d. These observations precede the subsequent display-wording changes. They are examples of usage, not exact future token budgets.
+
+5. LOCAL BACKEND WORKFLOW MEASUREMENTS
+Case | Local median | Local p95 | Model usage
+Checkout / Python | 1.27 ms | 1.30 ms | 0 model calls / 0 tokens
+Payments / PostgreSQL | 0.92 ms | 1.23 ms | 0 model calls / 0 tokens
+Refunds / feature switch | 1.00 ms | 1.04 ms | 0 model calls / 0 tokens
+
+Method: five warmups, then 100 runs per case. Includes file reading, extraction, building memory, local investigation and report generation. Excludes UI, cloud and network. Windows 11, Python 3.12.10. Keep these figures separate from the older narrower timings in results/demo_metrics.json.
+
+6. WHAT CANNOT BE CALCULATED HONESTLY FROM THE REPOSITORY
+- Assigned Project ID. The presenter must supply it; keep blank.
+- Actual customer adoption, saved staff minutes, financial savings or causal business impact. Requires observed user/process data.
+- Real-world incident accuracy. Requires an independent labelled operational dataset.
+- Full browser end-to-end latency and production throughput/SLA. Requires an instrumented browser/deployment workload.
+- Google's GPU type, VRAM or model training duration. Provider-managed details are not measured by this project.
+- A calibrated confidence percentage. Existing qualitative labels do not supply one.
+- General memory-graph/dependency functionality or semantic merging that has not been implemented.
+
+7. DEMONSTRATION FACTS
+Case examples/refunds-incident.csv, six records. At 14:05 UTC the problem begins. RF1 is a production off record at 13:30. RF2 is a plan for tomorrow. RF3 is a staging on record at 13:50. RF4 and RF5 copy that chain, with RF5 misstating production. RF6 arrives at 14:20 but records a production on event at 13:58. Available-at-14:05 answer: off, RF1. Retrospective answer: on, RF6. Change precedes problem by seven minutes. Causation is not established.
+
+Current Workspace labels: What happened?; Latest status; Source records; Ask the agent. Query fields: Affected system; What to check; Where; Problem started at. Results: What the team knew at 14:05; What later records revealed; See supporting records. Ask button: Check the records. Report button: Download incident report.
+
+Sources
+README.md; memorymesh/engine.py; memorymesh/agent.py; memorymesh/review_ui.py; memorymesh/sandbox_ui.py; results/results.json; results/extraction_bench.json; results/presentation_audit.json; examples/refunds-incident.csv.
+Official model reference: https://deepmind.google/models/gemini/flash-lite/

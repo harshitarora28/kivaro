@@ -166,3 +166,20 @@ def display_component(attribute: str) -> str:
         return f"{attribute[len(FLAG_PREFIX) :]} flag"
     c = component_of(attribute)
     return DISPLAY.get(c, c.capitalize())
+
+
+def display_fact(attribute: str) -> str:
+    if is_flag(attribute):
+        return f"{attribute[len(FLAG_PREFIX) :].replace('_', ' ').capitalize()} feature"
+    return f"{display_component(attribute)} version"
+
+
+def display_environment(environment: str) -> str:
+    return {
+        "prod": "Customers (production)",
+        "staging": "Testing (staging)",
+        "dev": "Development",
+        "qa": "Quality checks",
+        "canary": "Limited rollout",
+        "local": "This computer",
+    }.get(environment, environment)
