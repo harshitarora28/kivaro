@@ -54,7 +54,7 @@ After [installation](#12-run-it-locally), open the Streamlit address shown in th
 
 The feature was on seven minutes before the example problem began. That timing identifies a change to investigate. It does not establish the cause of the problem.
 
-For a fresh case, clear the Workspace and add a deployment, feature-flag change, or message. **Import** accepts a CSV or one Slack channel-day JSON export. Four checkpoint-based cases are available in **Walkthrough**.
+For a fresh case, clear the Workspace and add a deployment, feature-flag change, or message. **Import** accepts a CSV or one Slack channel-day JSON export. Choose a file and click **Import and open Workspace**. An existing import also has an **Open in Workspace** button. The Workspace opens with the original records and UTC dates, ready for a time-specific query. For the refunds recording, set **Time** to `2026-12-08 14:05`. Four checkpoint-based cases are available in **Walkthrough**.
 
 ## 2. The problem
 
@@ -213,7 +213,7 @@ Kivaro answers **800 of 930** time-specific questions correctly. Against the dep
 |---|---|---|
 | Version-message extraction | 35/40 exact match · **87.5%** · F1 **0.91** | Held-out v2, hand-written messages |
 | Feature-flag extraction | 21/22 exact match · **95.5%** · F1 **0.94** | Separate held-out flag set |
-| Automated tests | **138 passing** at documentation update | Engine, extraction, cases, scenarios, agent tools, UI behavior |
+| Automated tests | **141 passing** at documentation update | Engine, extraction, cases, scenarios, agent tools, CSV-to-Workspace navigation |
 
 Extraction inputs and results are in [data/](data) and [extraction_bench.json](results/extraction_bench.json). Version sets include 59 development messages, 36 earlier held-out messages, and the 40-message v2 set. The primary version figure uses v2.
 

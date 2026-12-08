@@ -2,10 +2,12 @@
 
 import json
 import sqlite3
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
+from streamlit.navigation.page import StreamlitPage
 
 from .case import import_events, load_case
 from .engine import Memory
@@ -13,10 +15,11 @@ from .evidence_ui import answer_card
 from .investigate_ui import show_investigator
 from .resolve import VOCAB, display_component
 from .review import build_review, export_csv, handoff, parse_csv
+from .sandbox_ui import load_workspace
 from .slack_export import read_slack_day
 
 
-def show_review(example_path: Path, case: Path | None = None) -> None:
+def show_review(example_path: Path, case: Path | None = None, *, workspace_page: StreamlitPage | None = None) -> None:
     st.title("Import evidence")
     st.write("Review a deploy export, runtime observation or Slack channel file.")
     st.caption(f"Saved case · {case.name}" if case else "Session review")
@@ -24,7 +27,7 @@ def show_review(example_path: Path, case: Path | None = None) -> None:
     upload_panel = "case_upload" if has_evidence else "first_upload"
     with st.expander("Evidence files", expanded=not has_evidence, key=upload_panel):
         imported = _upload_area(example_path, case)
-    if imported and not has_evidence:
+    if imported and not has_evidence and workspace_page is None:
         st.rerun()
     if notice := st.session_state.pop("import_notice", None):
         st.caption(notice)
@@ -43,6 +46,15 @@ def show_review(example_path: Path, case: Path | None = None) -> None:
         return
     if not memory.evidence:
         return
+
+    if workspace_page and (imported or st.button("Open in Workspace", type="primary")):
+        selected_time = st.session_state.get("review_time")
+        at = None
+        if selected_time:
+            with suppress(ValueError):
+                at = datetime.strptime(selected_time, "%Y-%m-%d %H:%M")
+        load_workspace(memory, name, at=at)
+        st.switch_page(workspace_page)
 
     st.subheader(name)
     with_claims = {claim.evidence_id for claim in memory.claims}
@@ -77,7 +89,7 @@ def _upload_area(example_path: Path, case: Path | None) -> bool:
     slack_day = upload is not None and upload.name.lower().endswith(".json")
     channel = st.text_input("Slack channel name") if slack_day else ""
     action, example = st.columns([2, 3], vertical_alignment="center")
-    submitted = action.button("Import evidence", type="primary", disabled=upload is None)
+    submitted = action.button("Import and open Workspace", type="primary", disabled=upload is None)
     example.download_button("Example CSV", example_path.read_bytes(), "payments.csv", "text/csv")
     st.caption("CSV fields use UTC and include id, arrival, source, kind, text and forwarded_from. Slack imports original text posts.")
     if not submitted or upload is None:

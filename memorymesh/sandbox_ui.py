@@ -35,6 +35,24 @@ KINDS = {"chat": "Chat message", "plan": "Plan", "doc": "Document"}
 RECORDING_TIME = "14:05"
 
 
+def load_workspace(memory: Memory, name: str, *, at: datetime | None = None) -> None:
+    rows = list(memory.evidence.values())
+    if not rows:
+        raise ValueError("Import evidence before opening the Workspace.")
+    at = at or max(record.arrival for record in rows)
+    st.session_state.sandbox = Sandbox(rows=rows)
+    st.session_state.sandbox_day = at.replace(hour=0, minute=0, second=0, microsecond=0)
+    st.session_state.workspace_import_name = name
+    st.session_state.workspace_import_time = at.strftime("%Y-%m-%d %H:%M")
+    for key in ("sandbox_last", "workspace_recording_time", "tt_svc", "tt_attr", "tt_env", "tt_at", "investigation_result_workspace"):
+        st.session_state.pop(key, None)
+
+
+def _clear_import() -> None:
+    st.session_state.pop("workspace_import_name", None)
+    st.session_state.pop("workspace_import_time", None)
+
+
 def _sb() -> Sandbox:
     if "sandbox" not in st.session_state:
         st.session_state.sandbox = Sandbox()
@@ -90,11 +108,15 @@ def show_sandbox(scenarios: dict[str, Scenario], import_page: StreamlitPage, rec
             st.session_state.sandbox_day = scenario.date
             st.session_state.pop("sandbox_last", None)
             st.session_state.pop("workspace_recording_time", None)
+            st.session_state.pop("tt_at", None)
+            _clear_import()
         if clear.button("Clear workspace", disabled=not sb.rows):
             st.session_state.sandbox = Sandbox()
             st.session_state.pop("sandbox_day", None)
             st.session_state.pop("sandbox_last", None)
             st.session_state.pop("workspace_recording_time", None)
+            st.session_state.pop("tt_at", None)
+            _clear_import()
             st.rerun()
         st.caption("Workspace entries last for this session.")
         policy = Policy(
@@ -106,15 +128,17 @@ def show_sandbox(scenarios: dict[str, Scenario], import_page: StreamlitPage, rec
 
     memory = sb.build(policy, use_llm=False)
     _overview(memory, import_page)
-    recording_time = st.session_state.get("workspace_recording_time")
-    if recording_time:
-        _results(sb, memory, recording_time)
+    incident_time = st.session_state.get("workspace_recording_time") or st.session_state.get("workspace_import_time")
+    if name := st.session_state.get("workspace_import_name"):
+        st.caption(f"Imported case · {name} · UTC")
+    if incident_time:
+        _results(sb, memory, incident_time, utc=True)
     entry_col, recent_col = st.columns([1.45, 1], gap="medium")
     with entry_col.container(border=True, key="evidence_entry"):
         _entry(sb)
     with recent_col.container(border=True, key="recent_evidence"):
         _recent_evidence(memory, recording_csv)
-    if not recording_time:
+    if not incident_time:
         _results(sb, memory)
 
 
@@ -172,6 +196,7 @@ def _recent_evidence(memory: Memory, recording_csv: Path) -> None:
             st.session_state.workspace_recording_time = RECORDING_TIME
             st.session_state.pop("sandbox_last", None)
             st.session_state.pop("tt_at", None)
+            _clear_import()
             st.rerun()
         st.download_button("Download case CSV", data, recording_csv.name, "text/csv")
         return
@@ -254,18 +279,18 @@ def _record_form(sb: Sandbox) -> None:
             st.rerun()
 
 
-def _results(sb: Sandbox, m: Memory, recording_time: str | None = None) -> None:
+def _results(sb: Sandbox, m: Memory, incident_time: str | None = None, *, utc: bool = False) -> None:
     if not sb.rows:
         return
 
     now = max(r.arrival for r in sb.rows)
-    query_time = recording_time or f"{now:%H:%M}"
-    if recording_time:
-        st.caption(f"Refunds incident · alert at {recording_time} UTC")
+    query_time = incident_time or f"{now:%H:%M}"
+    if incident_time:
+        st.caption(f"Incident time · {incident_time} UTC")
 
     query, current, records, investigate = st.tabs(["Point in time", "Current state", "Evidence", "Investigate"])
     with query:
-        _point_in_time(m, query_time, utc=recording_time is not None)
+        _point_in_time(m, query_time, utc=utc)
     with current:
         st.subheader(f"Current state · {now:%H:%M}")
         rows = board(m, at=now)
@@ -279,11 +304,12 @@ def _results(sb: Sandbox, m: Memory, recording_time: str | None = None) -> None:
     with records:
         _evidence_table(sb, m)
     with investigate:
-        question = (
-            f"At {query_time}, what was the state of the fast_refunds flag for refunds prod, and what could on-call have known?"
-            if recording_time
-            else f"What was in effect at {query_time}, and what could on-call have known?"
-        )
+        when = st.session_state.get("tt_at", query_time)
+        service = st.session_state.get("tt_svc")
+        attribute = st.session_state.get("tt_attr")
+        env = st.session_state.get("tt_env")
+        scope = f" for {service} {env} {display_component(attribute)}" if service and attribute and env else ""
+        question = f"At {when}, what was in effect{scope}, and what could on-call have known?"
         show_investigator(m, "workspace", question)
 
 
@@ -296,11 +322,13 @@ def _point_in_time(m: Memory, query_time: str, *, utc: bool) -> None:
         attr = q2.selectbox("Fact", sorted(a for e, a in keys if e == svc), format_func=display_component, key="tt_attr")
         envs = sorted({c.env for c in m.claims_for(svc, attr) if c.env}, key=lambda e: (e != "prod", e)) or ["prod"]
         env = q3.selectbox("Environment", envs, key="tt_env")
-        when = q4.text_input("Time", value=query_time, key="tt_at")
+        when = q4.text_input(
+            "Time", value=query_time, key="tt_at", help="HH:MM, or YYYY-MM-DD HH:MM for another date. Imported times use UTC."
+        )
         try:
-            at = _hhmm(when)
+            at = datetime.strptime(when.strip(), "%Y-%m-%d %H:%M") if " " in when.strip() else _hhmm(when)
         except ValueError:
-            st.error("Enter the time as HH:MM.")
+            st.error("Enter HH:MM or YYYY-MM-DD HH:MM.")
             at = None
         if at is not None:
             retro = m.value_at(svc, attr, env, at=at)

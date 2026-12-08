@@ -34,16 +34,17 @@ def import_evidence() -> None:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--case", type=Path)
     config, _ = parser.parse_known_args()
-    show_review(ROOT / "examples" / "payments.csv", config.case)
+    show_review(ROOT / "examples" / "payments.csv", config.case, workspace_page=workspace_page)
 
 
 def results() -> None:
     show_results(ROOT / "results")
 
 
+workspace_page = st.Page(workspace, title="Workspace", icon=":material/edit_note:", default=True)
 import_page = st.Page(import_evidence, title="Import", icon=":material/upload_file:")
 pages = [
-    st.Page(workspace, title="Workspace", icon=":material/edit_note:", default=True),
+    workspace_page,
     import_page,
     st.Page(walkthrough, title="Walkthrough", icon=":material/route:"),
     st.Page(results, title="Results", icon=":material/monitoring:"),
