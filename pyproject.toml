@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kivaro"
+version = "1.0.0"
+description = "Conflict-aware, bi-temporal, provenance-tracking memory for incident response agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.68", "pandas>=2.2,<3", "altair>=5"]
+eval = ["numpy>=1.26", "matplotlib>=3.8"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+kivaro = "memorymesh.cli:main"
+memorymesh = "memorymesh.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["memorymesh*"]
+
+[tool.setuptools.package-data]
+memorymesh = ["vocabulary.json", "scenarios/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["E731", "SIM108", "E501"]  # line length is enforced by `ruff format`; long prose strings are allowed
+
+[tool.ruff.lint.per-file-ignores]
+"eval/*.py" = ["E402"]

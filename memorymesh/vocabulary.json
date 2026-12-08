@@ -1,0 +1,108 @@
+{
+  "_comment": "Default vocabulary. Services seen in machine records are learned at runtime; this file only seeds aliases and typo tolerance.",
+  "default_component": "python",
+  "components": {
+    "python": [
+      "python",
+      "py",
+      "cpython",
+      "cp"
+    ],
+    "node": [
+      "node",
+      "nodejs",
+      "node.js"
+    ],
+    "postgres": [
+      "postgres",
+      "postgresql",
+      "pg",
+      "psql"
+    ],
+    "java": [
+      "java",
+      "jdk",
+      "openjdk"
+    ],
+    "go": [
+      "golang"
+    ],
+    "ruby": [
+      "ruby"
+    ],
+    "redis": [
+      "redis"
+    ],
+    "mysql": [
+      "mysql"
+    ],
+    "nginx": [
+      "nginx"
+    ],
+    "openssl": [
+      "openssl"
+    ],
+    "kafka": [
+      "kafka"
+    ],
+    "kubernetes": [
+      "kubernetes",
+      "k8s"
+    ],
+    "elasticsearch": [
+      "elasticsearch"
+    ]
+  },
+  "environments": {
+    "prod": [
+      "prod",
+      "production",
+      "prd",
+      "live"
+    ],
+    "staging": [
+      "staging",
+      "stage",
+      "stg",
+      "preprod"
+    ],
+    "dev": [
+      "dev",
+      "development"
+    ],
+    "qa": [
+      "qa"
+    ],
+    "canary": [
+      "canary"
+    ],
+    "local": [
+      "local"
+    ]
+  },
+  "services": {
+    "checkout": [
+      "checkout",
+      "checkout-svc",
+      "checkout service",
+      "checkout-api",
+      "checkout api"
+    ],
+    "payments": [
+      "payments",
+      "payment service",
+      "payments-api",
+      "pay-svc"
+    ],
+    "search": [
+      "search",
+      "search-api",
+      "search service"
+    ],
+    "inventory": [
+      "inventory",
+      "inventory-svc",
+      "stock service"
+    ]
+  }
+}

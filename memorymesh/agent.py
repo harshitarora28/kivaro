@@ -1,0 +1,381 @@
+"""Run the investigator's read-only memory tools and check cited record IDs."""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from . import llm
+from .ask import STATUS_TEXT, rule_plan, select_fact
+from .engine import Answer, Memory
+from .resolve import display_component
+
+MAX_STEPS = 8
+
+SYSTEM = """You are Kivaro's incident investigator. You answer an on-call engineer's question about a production incident
+using ONLY the memory tools provided. The memory holds evidence (deploy records, flag-service records, chat messages, plans)
+and resolves conflicts itself.
+
+Rules:
+- Every version, flag state, time and source you state must come from a tool result in this conversation. Never guess.
+- Start with list_facts unless the question already names the service, fact and environment exactly as the memory stores them.
+- Once scope is clear, request value_at and knowable_at together for an incident time. Report both when they differ.
+- Request independent lookups together. Use history for change chronology and conflicts for disagreements.
+- Cite evidence IDs in square brackets, e.g. [E10], for every claim. Use get_evidence when you need an exact quote.
+- If the memory does not contain the answer, say so plainly.
+- Final answer: at most 150 words, plain prose, conclusion first, no headings."""
+
+
+def _fact_param(desc: str = "Fact key exactly as returned by list_facts, e.g. 'python_version' or 'flag:new_checkout'.") -> dict:
+    return {"type": "string", "description": desc}
+
+
+_SVC = {"type": "string", "description": "Service name exactly as returned by list_facts."}
+_ENV = {"type": "string", "description": "Environment, e.g. 'prod' or 'staging'."}
+_TIME = {"type": "string", "description": "Time as 'HH:MM' (same day as the latest evidence) or 'YYYY-MM-DD HH:MM'."}
+
+
+def _tool(name: str, description: str, props: dict) -> dict:
+    return {
+        "name": name,
+        "description": description,
+        "parametersJsonSchema": {"type": "object", "properties": props, "required": list(props), "additionalProperties": False},
+    }
+
+
+TOOLS = [
+    _tool(
+        "list_facts",
+        "List every service, tracked fact (component version or feature flag) and environment in memory, with the evidence time range.",
+        {},
+    ),
+    _tool(
+        "current_state",
+        "The resolved current value of a fact, with status, confidence, supporting and conflicting evidence IDs.",
+        {"service": _SVC, "fact": _fact_param(), "environment": _ENV},
+    ),
+    _tool(
+        "value_at",
+        "What was actually in effect at a time, using ALL evidence received so far (retrospective).",
+        {"service": _SVC, "fact": _fact_param(), "environment": _ENV, "time": _TIME},
+    ),
+    _tool(
+        "knowable_at",
+        "What could have been concluded at a time, using ONLY evidence received by that time.",
+        {"service": _SVC, "fact": _fact_param(), "environment": _ENV, "time": _TIME},
+    ),
+    _tool(
+        "history",
+        "Machine-confirmed validity intervals of a fact, each with its evidence IDs.",
+        {"service": _SVC, "fact": _fact_param(), "environment": _ENV},
+    ),
+    _tool(
+        "conflicts",
+        "Evidence that disagrees with the resolved value at a time, grouped by value with independent-source counts.",
+        {"service": _SVC, "fact": _fact_param(), "environment": _ENV, "time": _TIME},
+    ),
+    _tool(
+        "get_evidence",
+        "Read evidence records: text, author, kind, received time, the record it copies and its original source.",
+        {"ids": {"type": "array", "items": {"type": "string"}, "description": "Evidence IDs, e.g. ['E1', 'E10']."}},
+    ),
+]
+TOOL_PARAMETERS = {tool["name"]: tool["parametersJsonSchema"]["properties"] for tool in TOOLS}
+FULL_TIME = re.compile(r"\b\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}\b")
+
+
+@dataclass
+class Step:
+    tool: str
+    input: dict
+    output: str
+    error: bool = False
+
+
+@dataclass
+class AgentResult:
+    answer: str
+    steps: list[Step] = field(default_factory=list)
+    cited: list[str] = field(default_factory=list)
+    unknown_citations: list[str] = field(default_factory=list)
+    stop: str = ""
+    usage: dict = field(default_factory=dict)
+    error: str | None = None
+    provider: str = "Local investigator"
+    notice: str | None = None
+
+
+class MemoryTools:
+    """Deterministic tool implementations over a Memory."""
+
+    def __init__(self, mem: Memory):
+        self.mem = mem
+        arrivals = [ev.arrival for ev in mem.evidence.values()]
+        self.latest = max(arrivals) if arrivals else datetime.now()
+
+    def _time(self, s: str) -> datetime:
+        s = s.strip()
+        if re.fullmatch(r"\d{1,2}:\d{2}", s):
+            h, m = s.split(":")
+            return self.latest.replace(hour=int(h), minute=int(m), second=0, microsecond=0)
+        return datetime.strptime(s, "%Y-%m-%d %H:%M")
+
+    def _key(self, service: str, fact: str) -> tuple[str, str]:
+        keys = self.mem.entities()
+        if (service, fact) in keys:
+            return service, fact
+        if (service, f"{fact}_version") in keys:
+            return service, f"{fact}_version"
+        raise ValueError(f"No fact '{fact}' for service '{service}'. Call list_facts for the exact keys.")
+
+    @staticmethod
+    def _answer(a: Answer) -> dict:
+        return {
+            "value": a.value,
+            "status": a.status,
+            "confidence": a.confidence,
+            "supporting_evidence": [c.evidence_id for c in a.support],
+            "conflicts": [
+                {"value": c["value"], "independent_sources": c["independent_sources"], "evidence": c["evidence"]} for c in a.conflicts
+            ],
+            "explanation": a.explanation,
+        }
+
+    def run(self, name: str, args: dict) -> str:
+        properties = TOOL_PARAMETERS.get(name)
+        if properties is None:
+            raise ValueError(f"Unknown tool {name}")
+        if not isinstance(args, dict) or args.keys() != properties.keys():
+            raise ValueError(f"Expected arguments: {', '.join(properties) or 'none'}")
+        for key, schema in properties.items():
+            value = args[key]
+            if schema["type"] == "string" and not isinstance(value, str):
+                raise ValueError(f"{key} must be a string.")
+            if schema["type"] == "array" and (
+                not isinstance(value, list) or len(value) > 20 or not all(isinstance(item, str) for item in value)
+            ):
+                raise ValueError(f"{key} must contain at most 20 strings.")
+        m = self.mem
+        if name == "list_facts":
+            facts = []
+            for svc, attr in m.entities():
+                envs = sorted({c.env for c in m.claims_for(svc, attr) if c.env})
+                facts.append({"service": svc, "fact": attr, "label": display_component(attr), "environments": envs})
+            times = sorted(ev.arrival for ev in m.evidence.values())
+            span = {"first_received": f"{times[0]:%Y-%m-%d %H:%M}", "last_received": f"{times[-1]:%Y-%m-%d %H:%M}"} if times else {}
+            return json.dumps({"facts": facts, "evidence_count": len(m.evidence), **span})
+        if name == "get_evidence":
+            out = []
+            for eid in args["ids"]:
+                ev = m.evidence.get(eid)
+                if ev is None:
+                    out.append({"id": eid, "error": "not found"})
+                    continue
+                out.append(
+                    {
+                        "id": ev.id,
+                        "author": ev.source,
+                        "kind": ev.kind,
+                        "received": f"{ev.arrival:%Y-%m-%d %H:%M}",
+                        "text": ev.text,
+                        "copies": ev.forwarded_from,
+                        "original_source": m.origin(ev.id),
+                    }
+                )
+            return json.dumps(out)
+        svc, attr = self._key(args["service"], args["fact"])
+        env = args["environment"]
+        if name == "current_state":
+            return json.dumps(self._answer(m.value_at(svc, attr, env, at=self.latest)))
+        if name == "value_at":
+            return json.dumps(self._answer(m.value_at(svc, attr, env, at=self._time(args["time"]))))
+        if name == "knowable_at":
+            t = self._time(args["time"])
+            return json.dumps(self._answer(m.value_at(svc, attr, env, at=t, known_at=t)))
+        if name == "history":
+            return json.dumps(
+                [
+                    {
+                        "value": h["value"],
+                        "from": f"{h['valid_from']:%Y-%m-%d %H:%M}",
+                        "until": f"{h['valid_to']:%Y-%m-%d %H:%M}" if h["valid_to"] else None,
+                        "evidence": h["evidence"],
+                    }
+                    for h in m.history(svc, attr, env)
+                ]
+            )
+        if name == "conflicts":
+            a = m.value_at(svc, attr, env, at=self._time(args["time"]))
+            return json.dumps({"resolved_value": a.value, "status": a.status, "conflicts": self._answer(a)["conflicts"]})
+        raise ValueError(f"Unknown tool {name}")
+
+
+def _run_gemini(
+    memory: Memory,
+    question: str,
+    generate: Callable[[dict], dict],
+    max_steps: int,
+) -> AgentResult:
+    tools = MemoryTools(memory)
+    contents = [{"role": "user", "parts": [{"text": question}]}]
+    start = time.perf_counter()
+    result = AgentResult("", provider=f"Gemini ({llm.MODEL})", usage={"calls": 0, "input_tokens": 0, "output_tokens": 0})
+    try:
+        for _ in range(max_steps):
+            payload = generate(
+                {
+                    "systemInstruction": {"parts": [{"text": SYSTEM}]},
+                    "contents": contents.copy(),
+                    "tools": [{"functionDeclarations": TOOLS}],
+                    "generationConfig": {"maxOutputTokens": 2048},
+                }
+            )
+            result.usage["calls"] += 1
+            input_tokens, output_tokens = llm.token_counts(payload)
+            result.usage["input_tokens"] += input_tokens
+            result.usage["output_tokens"] += output_tokens
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                result.stop = "blocked"
+                result.error = "Gemini returned no answer."
+                return result
+            candidate = candidates[0]
+            reason = candidate.get("finishReason", "STOP")
+            if reason != "STOP":
+                result.stop = reason.lower()
+                result.error = f"Gemini stopped early ({result.stop})."
+                return result
+            content = candidate.get("content", {})
+            parts = content.get("parts", [])
+            calls = [part["functionCall"] for part in parts if "functionCall" in part]
+            if not calls:
+                result.answer = llm.response_text(parts)
+                result.stop = "stop"
+                if not result.answer or not result.steps:
+                    result.error = "Gemini returned no investigation grounded in the memory tools."
+                    return result
+                result.cited = list(dict.fromkeys(re.findall(r"\[([\w.-]+)\](?!\()", result.answer)))
+                result.unknown_citations = [eid for eid in result.cited if eid not in memory.evidence]
+                return result
+
+            # Keep the model's parts intact, including the thought signatures on tool calls.
+            contents.append({"role": "model", "parts": parts})
+            tool_results = []
+            for call in calls:
+                name, args = call["name"], call.get("args", {})
+                try:
+                    output = tools.run(name, args)
+                    response = {"result": json.loads(output)}
+                except (KeyError, ValueError, TypeError) as error:
+                    output = str(error)
+                    response = {"error": output}
+                result.steps.append(Step(name, args if isinstance(args, dict) else {}, output, "error" in response))
+                function_response = {"name": name, "response": response}
+                if call.get("id"):
+                    function_response["id"] = call["id"]
+                tool_results.append({"functionResponse": function_response})
+            contents.append({"role": "user", "parts": tool_results})
+        result.stop = "step_limit"
+        result.error = f"No answer within {max_steps} model calls."
+        return result
+    except (llm.GeminiError, TypeError, ValueError, KeyError):
+        result.stop = "api_error"
+        result.error = "Gemini could not complete the investigation."
+        return result
+    finally:
+        result.usage["latency_ms"] = round((time.perf_counter() - start) * 1000)
+        llm.USAGE_LOG.append({"task": "investigate", "model": llm.MODEL, **result.usage})
+
+
+def _run_local(memory: Memory, question: str) -> AgentResult:
+    tools = MemoryTools(memory)
+    result = AgentResult("", stop="stop")
+
+    def run(name: str, **args):
+        output = tools.run(name, args)
+        result.steps.append(Step(name, args, output))
+        return json.loads(output)
+
+    known_facts = run("list_facts")["facts"]
+    if not known_facts:
+        result.answer = "Add evidence that names a component version or feature flag before investigating."
+        return result
+    plan = rule_plan(question)
+    service, fact = select_fact(memory, question, plan)
+    if plan.component and fact != f"{plan.component}_version" and not fact.startswith("flag:"):
+        result.answer = f"No {plan.component} version is tracked for {service}."
+        return result
+    scope = {"service": service, "fact": fact, "environment": plan.environment}
+    full_time = FULL_TIME.search(question)
+    timestamp = full_time[0].replace("T", " ") if full_time else plan.time
+    if timestamp:
+        try:
+            at = tools._time(timestamp)
+        except ValueError:
+            result.answer = "Use a valid time such as 10:05 or 2026-12-08 10:05."
+            return result
+        timestamp = at.strftime("%Y-%m-%d %H:%M")
+
+    def refs(ids: list[str]) -> str:
+        for eid in ids:
+            if eid not in result.cited:
+                result.cited.append(eid)
+        return " " + " ".join(f"[{eid}]" for eid in ids) if ids else ""
+
+    def summarize(label: str, answer: dict) -> str:
+        record_ids = answer["supporting_evidence"] or [eid for conflict in answer["conflicts"] for eid in conflict["evidence"]]
+        description = STATUS_TEXT.get(answer["status"], answer["status"])
+        return f"**{label}** · {answer['value'] or 'Unknown'} ({description.lower()}).{refs(record_ids)}"
+
+    name = display_component(fact)
+    lines = [f"**{service} / {plan.environment} · {name}**"]
+    if plan.tool == "history" and not timestamp:
+        history = run("history", **scope)
+        lines += [f"- From {row['from']} · {row['value']}{refs(row['evidence'].split(', '))}" for row in history[-10:]]
+        if not history:
+            lines.append("There are no machine records for this service and environment.")
+    elif timestamp:
+        known = run("knowable_at", **scope, time=timestamp)
+        actual = run("value_at", **scope, time=timestamp)
+        lines.extend([summarize(f"Known at {timestamp}", known), summarize("With later evidence", actual)])
+    else:
+        lines.append(summarize("Latest assessment", run("current_state", **scope)))
+
+    if plan.tool == "conflicts" or timestamp:
+        conflicts = run("conflicts", **scope, time=timestamp or tools.latest.strftime("%Y-%m-%d %H:%M"))["conflicts"]
+        for conflict in conflicts:
+            lines.append(
+                f"- Disagreeing value **{conflict['value']}** · {conflict['independent_sources']} independent sources.{refs(conflict['evidence'])}"
+            )
+        if plan.tool == "conflicts" and not conflicts:
+            lines.append("No open conflicts for this fact at the selected time.")
+    if result.cited:
+        run("get_evidence", ids=result.cited[:20])
+    result.answer = "\n\n".join(lines)
+    return result
+
+
+def investigate(
+    mem: Memory,
+    question: str,
+    *,
+    use_cloud: bool = False,
+    client: Callable[[dict], dict] | None = None,
+    max_steps: int = MAX_STEPS,
+    deadline: float | None = None,
+) -> AgentResult:
+    if client is not None:
+        return _run_gemini(mem, question, client, max_steps)
+    if use_cloud and llm.available():
+        generate = llm.generate if deadline is None else lambda body: llm.generate(body, deadline=deadline)
+        cloud = _run_gemini(mem, question, generate, max_steps)
+        if not cloud.error:
+            return cloud
+        local = _run_local(mem, question)
+        local.notice = f"{cloud.error} Showing a local investigation."
+        return local
+    return _run_local(mem, question)

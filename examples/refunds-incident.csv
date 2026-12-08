@@ -1,0 +1,7 @@
+id,arrival,source,kind,text,forwarded_from
+RF1,2026-12-08 13:30,flag-audit,flag_change,FLAG SET service=refunds env=prod flag=fast_refunds state=off at=13:30,
+RF2,2026-12-08 13:45,release-manager,plan,We will enable the fast_refunds flag for refunds prod tomorrow,
+RF3,2026-12-08 13:50,flag-audit,flag_change,FLAG SET service=refunds env=staging flag=fast_refunds state=on at=13:50,
+RF4,2026-12-08 13:52,slack/nina,chat,The fast_refunds flag is on for refunds in staging,RF3
+RF5,2026-12-08 13:55,slack/lee,chat,Fwd: the fast_refunds flag is on for refunds prod,RF4
+RF6,2026-12-08 14:20,flag-audit,flag_change,FLAG SET service=refunds env=prod flag=fast_refunds state=on at=13:58,

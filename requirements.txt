@@ -1,0 +1,8 @@
+pydantic>=2.7
+streamlit>=1.68
+pandas>=2.2,<3
+altair>=5
+numpy>=1.26
+matplotlib>=3.8
+pytest>=8
+ruff>=0.6

@@ -1,0 +1,408 @@
+{
+  "rules/dev": {
+    "messages": 59,
+    "exact_match": 59,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "by_category": {
+      "ambiguous_referent": [
+        3,
+        3
+      ],
+      "explicit": [
+        10,
+        10
+      ],
+      "forwarded_quoted": [
+        3,
+        3
+      ],
+      "hedged": [
+        3,
+        3
+      ],
+      "irrelevant": [
+        3,
+        3
+      ],
+      "machine_record": [
+        4,
+        4
+      ],
+      "multi_claim": [
+        3,
+        3
+      ],
+      "negation": [
+        4,
+        4
+      ],
+      "no_environment": [
+        4,
+        4
+      ],
+      "other_component": [
+        2,
+        2
+      ],
+      "planned": [
+        6,
+        6
+      ],
+      "question": [
+        3,
+        3
+      ],
+      "rollback_direction": [
+        4,
+        4
+      ],
+      "shorthand_typo": [
+        5,
+        5
+      ],
+      "time_expression": [
+        2,
+        2
+      ]
+    },
+    "errors": [],
+    "methods": [
+      "machine-record parser",
+      "rules",
+      "unrecognized machine record"
+    ]
+  },
+  "rules/heldout_v1": {
+    "messages": 36,
+    "exact_match": 35,
+    "precision": 0.9655172413793104,
+    "recall": 1.0,
+    "f1": 0.9824561403508771,
+    "by_category": {
+      "ambiguous_referent": [
+        2,
+        2
+      ],
+      "explicit": [
+        4,
+        4
+      ],
+      "forwarded_quoted": [
+        2,
+        2
+      ],
+      "hedged": [
+        2,
+        2
+      ],
+      "irrelevant": [
+        2,
+        3
+      ],
+      "machine_record": [
+        3,
+        3
+      ],
+      "multi_claim": [
+        3,
+        3
+      ],
+      "negation": [
+        3,
+        3
+      ],
+      "no_environment": [
+        2,
+        2
+      ],
+      "planned": [
+        3,
+        3
+      ],
+      "question": [
+        3,
+        3
+      ],
+      "rollback_direction": [
+        2,
+        2
+      ],
+      "shorthand_typo": [
+        3,
+        3
+      ],
+      "time_expression": [
+        1,
+        1
+      ]
+    },
+    "errors": [
+      {
+        "id": "H21",
+        "category": "irrelevant",
+        "text": "payments prod bumped requests lib to 2.32",
+        "expected": [],
+        "got": [
+          [
+            "payments",
+            "python",
+            "2.32",
+            "prod",
+            "completed"
+          ]
+        ]
+      }
+    ],
+    "methods": [
+      "machine-record parser",
+      "rules"
+    ]
+  },
+  "rules/heldout_v2": {
+    "messages": 40,
+    "exact_match": 35,
+    "precision": 0.9354838709677419,
+    "recall": 0.8787878787878788,
+    "f1": 0.90625,
+    "by_category": {
+      "ambiguous_referent": [
+        2,
+        2
+      ],
+      "explicit": [
+        6,
+        6
+      ],
+      "forwarded_quoted": [
+        2,
+        2
+      ],
+      "hedged": [
+        2,
+        2
+      ],
+      "irrelevant": [
+        2,
+        3
+      ],
+      "machine_record": [
+        5,
+        5
+      ],
+      "multi_claim": [
+        3,
+        3
+      ],
+      "negation": [
+        2,
+        2
+      ],
+      "no_environment": [
+        2,
+        2
+      ],
+      "planned": [
+        3,
+        3
+      ],
+      "question": [
+        2,
+        2
+      ],
+      "rollback_direction": [
+        1,
+        2
+      ],
+      "shorthand_typo": [
+        2,
+        3
+      ],
+      "time_expression": [
+        1,
+        1
+      ],
+      "unknown_service": [
+        0,
+        2
+      ]
+    },
+    "errors": [
+      {
+        "id": "M15",
+        "category": "rollback_direction",
+        "text": "auth staging java 17 -> 21 done",
+        "expected": [
+          [
+            "auth",
+            "java",
+            "21",
+            "staging",
+            "completed"
+          ]
+        ],
+        "got": [
+          [
+            "auth",
+            "java",
+            "17",
+            "staging",
+            "completed"
+          ]
+        ]
+      },
+      {
+        "id": "M22",
+        "category": "irrelevant",
+        "text": "payments prod bumped stripe sdk to 12.1",
+        "expected": [],
+        "got": [
+          [
+            "payments",
+            "python",
+            "12.1",
+            "prod",
+            "completed"
+          ]
+        ]
+      },
+      {
+        "id": "M26",
+        "category": "shorthand_typo",
+        "text": "ledgr prod pg 16.4",
+        "expected": [
+          [
+            "ledger",
+            "postgres",
+            "16.4",
+            "prod",
+            "completed"
+          ]
+        ],
+        "got": []
+      },
+      {
+        "id": "M39",
+        "category": "unknown_service",
+        "text": "billing prod is on node 22",
+        "expected": [
+          [
+            "billing",
+            "node",
+            "22",
+            "prod",
+            "completed"
+          ]
+        ],
+        "got": []
+      },
+      {
+        "id": "M40",
+        "category": "unknown_service",
+        "text": "reporting staging upgraded to python 3.12",
+        "expected": [
+          [
+            "reporting",
+            "python",
+            "3.12",
+            "staging",
+            "completed"
+          ]
+        ],
+        "got": []
+      }
+    ],
+    "methods": [
+      "machine-record parser",
+      "rules",
+      "unrecognized machine record"
+    ]
+  },
+  "rules/heldout_flags": {
+    "messages": 22,
+    "exact_match": 21,
+    "precision": 0.9411764705882353,
+    "recall": 0.9411764705882353,
+    "f1": 0.9411764705882353,
+    "by_category": {
+      "explicit": [
+        4,
+        5
+      ],
+      "hedged": [
+        1,
+        1
+      ],
+      "irrelevant": [
+        2,
+        2
+      ],
+      "known_flag_no_word": [
+        2,
+        2
+      ],
+      "machine_record": [
+        2,
+        2
+      ],
+      "mixed": [
+        1,
+        1
+      ],
+      "multi_word_name": [
+        1,
+        1
+      ],
+      "negation": [
+        2,
+        2
+      ],
+      "no_environment": [
+        1,
+        1
+      ],
+      "planned": [
+        2,
+        2
+      ],
+      "question": [
+        2,
+        2
+      ],
+      "service_inferred": [
+        1,
+        1
+      ]
+    },
+    "errors": [
+      {
+        "id": "G04",
+        "category": "explicit",
+        "text": "killed the bulk_export flag on ledger production",
+        "expected": [
+          [
+            "ledger",
+            "flag:bulk_export",
+            "off",
+            "prod",
+            "completed"
+          ]
+        ],
+        "got": [
+          [
+            "ledger",
+            "flag:bulk_export",
+            "on",
+            "prod",
+            "completed"
+          ]
+        ]
+      }
+    ],
+    "methods": [
+      "machine-record parser",
+      "rules"
+    ]
+  }
+}

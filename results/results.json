@@ -1,0 +1,592 @@
+{
+  "n_incidents": 240,
+  "n_messages": 2248,
+  "systems": {
+    "latest message wins": {
+      "counts": {
+        "false_accepted": 489,
+        "false_presented": 578,
+        "genuine_accepted": 210,
+        "genuine_presented": 210,
+        "time_correct": 501,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          178,
+          178
+        ],
+        "staging_leak": [
+          159,
+          159
+        ],
+        "hard_independent_wrong": [
+          36,
+          36
+        ],
+        "plan": [
+          18,
+          107
+        ],
+        "rumor": [
+          117,
+          117
+        ],
+        "backfill": [
+          82,
+          82
+        ],
+        "hard_unlinked_copies": [
+          39,
+          39
+        ],
+        "hard_genuine_rollback": [
+          32,
+          32
+        ],
+        "ambiguous": [
+          38,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.8224069872958258,
+          0.8705042099199687
+        ],
+        "genuine_rate": [
+          1.0,
+          1.0
+        ],
+        "time_accuracy": [
+          0.5070567831675323,
+          0.5731218733827842
+        ]
+      }
+    },
+    "prefer deploy logs": {
+      "counts": {
+        "false_accepted": 93,
+        "false_presented": 578,
+        "genuine_accepted": 148,
+        "genuine_presented": 210,
+        "time_correct": 612,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          148,
+          178
+        ],
+        "staging_leak": [
+          0,
+          159
+        ],
+        "hard_independent_wrong": [
+          1,
+          36
+        ],
+        "plan": [
+          3,
+          107
+        ],
+        "rumor": [
+          3,
+          117
+        ],
+        "backfill": [
+          82,
+          82
+        ],
+        "hard_unlinked_copies": [
+          2,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          2,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.13380049600806343,
+          0.18687029093108948
+        ],
+        "genuine_rate": [
+          0.6462745021246598,
+          0.7638341950135291
+        ],
+        "time_accuracy": [
+          0.6239154597389482,
+          0.6947155419244093
+        ]
+      }
+    },
+    "Kivaro (full)": {
+      "counts": {
+        "false_accepted": 93,
+        "false_presented": 578,
+        "genuine_accepted": 173,
+        "genuine_presented": 210,
+        "time_correct": 800,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          173,
+          178
+        ],
+        "staging_leak": [
+          0,
+          159
+        ],
+        "hard_independent_wrong": [
+          33,
+          36
+        ],
+        "plan": [
+          7,
+          107
+        ],
+        "rumor": [
+          14,
+          117
+        ],
+        "backfill": [
+          2,
+          82
+        ],
+        "hard_unlinked_copies": [
+          35,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          2,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.1286161648453848,
+          0.19439868204283361
+        ],
+        "genuine_rate": [
+          0.7840346096680586,
+          0.8681845898004434
+        ],
+        "time_accuracy": [
+          0.8376031575170434,
+          0.8846582621196203
+        ]
+      }
+    },
+    "  - no provenance": {
+      "counts": {
+        "false_accepted": 219,
+        "false_presented": 578,
+        "genuine_accepted": 161,
+        "genuine_presented": 210,
+        "time_correct": 698,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          161,
+          178
+        ],
+        "staging_leak": [
+          53,
+          159
+        ],
+        "hard_independent_wrong": [
+          28,
+          36
+        ],
+        "plan": [
+          16,
+          107
+        ],
+        "rumor": [
+          81,
+          117
+        ],
+        "backfill": [
+          6,
+          82
+        ],
+        "hard_unlinked_copies": [
+          31,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          4,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.3401354257044777,
+          0.41667418772563175
+        ],
+        "genuine_rate": [
+          0.7201834862385321,
+          0.8161480735792075
+        ],
+        "time_accuracy": [
+          0.7257203842049093,
+          0.7768441295546559
+        ]
+      }
+    },
+    "  - no event time": {
+      "counts": {
+        "false_accepted": 173,
+        "false_presented": 578,
+        "genuine_accepted": 176,
+        "genuine_presented": 210,
+        "time_correct": 576,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          176,
+          178
+        ],
+        "staging_leak": [
+          0,
+          159
+        ],
+        "hard_independent_wrong": [
+          33,
+          36
+        ],
+        "plan": [
+          6,
+          107
+        ],
+        "rumor": [
+          15,
+          117
+        ],
+        "backfill": [
+          82,
+          82
+        ],
+        "hard_unlinked_copies": [
+          35,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          2,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.2625645219533955,
+          0.33219192667615693
+        ],
+        "genuine_rate": [
+          0.7990862245551146,
+          0.8805970149253731
+        ],
+        "time_accuracy": [
+          0.5874730021598272,
+          0.6538059609201088
+        ]
+      }
+    },
+    "  - no env scope": {
+      "counts": {
+        "false_accepted": 276,
+        "false_presented": 578,
+        "genuine_accepted": 173,
+        "genuine_presented": 210,
+        "time_correct": 633,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          173,
+          178
+        ],
+        "staging_leak": [
+          159,
+          159
+        ],
+        "hard_independent_wrong": [
+          33,
+          36
+        ],
+        "plan": [
+          16,
+          107
+        ],
+        "rumor": [
+          14,
+          117
+        ],
+        "backfill": [
+          2,
+          82
+        ],
+        "hard_unlinked_copies": [
+          38,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          14,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.4404140788525547,
+          0.515625
+        ],
+        "genuine_rate": [
+          0.7840346096680586,
+          0.8681845898004434
+        ],
+        "time_accuracy": [
+          0.6516104594330401,
+          0.7095050204494279
+        ]
+      }
+    },
+    "Kivaro (raw text -> extractor)": {
+      "counts": {
+        "false_accepted": 93,
+        "false_presented": 578,
+        "genuine_accepted": 173,
+        "genuine_presented": 210,
+        "time_correct": 800,
+        "time_questions": 930
+      },
+      "by_kind": {
+        "genuine_update": [
+          173,
+          178
+        ],
+        "staging_leak": [
+          0,
+          159
+        ],
+        "hard_independent_wrong": [
+          33,
+          36
+        ],
+        "plan": [
+          7,
+          107
+        ],
+        "rumor": [
+          14,
+          117
+        ],
+        "backfill": [
+          2,
+          82
+        ],
+        "hard_unlinked_copies": [
+          35,
+          39
+        ],
+        "hard_genuine_rollback": [
+          0,
+          32
+        ],
+        "ambiguous": [
+          2,
+          38
+        ]
+      },
+      "ci95": {
+        "false_rate": [
+          0.1286161648453848,
+          0.19439868204283361
+        ],
+        "genuine_rate": [
+          0.7840346096680586,
+          0.8681845898004434
+        ],
+        "time_accuracy": [
+          0.8376031575170434,
+          0.8846582621196203
+        ]
+      }
+    }
+  },
+  "paired_vs_baselines": {
+    "latest message wins": {
+      "false_rate": [
+        -0.6851211072664359,
+        -0.7233691110331409,
+        -0.6458282766990291
+      ],
+      "genuine_rate": [
+        -0.17619047619047623,
+        -0.22011278195488726,
+        -0.13264555822328938
+      ],
+      "time_accuracy": [
+        0.32150537634408605,
+        0.28171703391586655,
+        0.3634434662182214
+      ]
+    },
+    "prefer deploy logs": {
+      "false_rate": [
+        0.0,
+        -0.04432624113475178,
+        0.04664023428700153
+      ],
+      "genuine_rate": [
+        0.11904761904761896,
+        0.07108944595472366,
+        0.1681415929203539
+      ],
+      "time_accuracy": [
+        0.2021505376344086,
+        0.16540093981670653,
+        0.2381974248927039
+      ]
+    }
+  },
+  "rumor_curve": {
+    "latest message wins": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "prefer deploy logs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Kivaro (full)": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "  - no provenance": [
+      0.0,
+      0.8666666666666667,
+      0.8333333333333334,
+      0.9666666666666667,
+      1.0,
+      0.8666666666666667,
+      0.9333333333333333,
+      0.8666666666666667,
+      0.8,
+      0.9,
+      0.9666666666666667
+    ],
+    "  - no event time": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "  - no env scope": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "k_sweep": {
+    "1": {
+      "false_accepted": 193,
+      "false_presented": 578,
+      "genuine_accepted": 179,
+      "genuine_presented": 210,
+      "time_correct": 744,
+      "time_questions": 930
+    },
+    "2": {
+      "false_accepted": 93,
+      "false_presented": 578,
+      "genuine_accepted": 173,
+      "genuine_presented": 210,
+      "time_correct": 800,
+      "time_questions": 930
+    },
+    "3": {
+      "false_accepted": 62,
+      "false_presented": 578,
+      "genuine_accepted": 147,
+      "genuine_presented": 210,
+      "time_correct": 825,
+      "time_questions": 930
+    },
+    "99": {
+      "false_accepted": 4,
+      "false_presented": 578,
+      "genuine_accepted": 148,
+      "genuine_presented": 210,
+      "time_correct": 875,
+      "time_questions": 930
+    }
+  },
+  "e2e_extractor": "offline rules (offline mode (MEMORYMESH_OFFLINE=1))",
+  "eval_seconds": 0.63
+}

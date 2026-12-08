@@ -1,0 +1,127 @@
+:root {
+    --portal-line: #dadbd0;
+    --portal-paper: #fffef9;
+    --portal-ink: #202722;
+    --portal-accent: #27645a;
+}
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 82rem;
+    padding: 1.75rem 3rem 4rem;
+}
+
+.st-key-portal_nav {
+    border-bottom: 1px solid var(--portal-line);
+    padding: 0.2rem 0 0.85rem;
+    margin-bottom: 0.85rem;
+}
+
+.portal-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--portal-ink);
+    font-size: 1.18rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+}
+
+.portal-brand span {
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 0.45rem;
+    background: var(--portal-accent);
+    color: white;
+    font-family: Georgia, serif;
+    line-height: 1;
+}
+
+.st-key-portal_nav [data-testid="stPageLink-NavLink"] {
+    padding: 0.38rem 0.6rem;
+    justify-content: center;
+    border-radius: 0.4rem;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+[data-testid="stMain"] h1 {
+    font-family: "Baskervville", Georgia, serif;
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1.13;
+}
+
+[data-testid="stMain"] h2,
+[data-testid="stMain"] h3 {
+    font-weight: 650;
+    letter-spacing: -0.03em;
+}
+
+.st-key-workspace_overview {
+    background: #e8efe8;
+    border-left: 3px solid var(--portal-accent);
+}
+
+.st-key-workspace_overview [data-testid="stPageLink-NavLink"] {
+    background: var(--portal-accent);
+    border-radius: 0.55rem;
+    color: white;
+    justify-content: center;
+    min-height: 2.5rem;
+}
+
+.st-key-workspace_overview [data-testid="stPageLink-NavLink"]:hover,
+.st-key-workspace_overview [data-testid="stPageLink-NavLink"]:focus-visible {
+    background: #174a40;
+}
+
+.st-key-workspace_overview [data-testid="stPageLink-NavLink"] :is(p, span) {
+    color: #fff;
+}
+
+.st-key-workspace_metrics [data-testid="stMetric"],
+.st-key-evidence_entry,
+.st-key-recent_evidence {
+    background: var(--portal-paper);
+    border-radius: 0.85rem;
+}
+
+[data-testid="stMetricValue"] {
+    font-family: "Baskervville", Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.st-key-recent_evidence [data-testid="stText"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.st-key-recent_evidence [data-testid="stText"] :is(pre, div) {
+    white-space: inherit;
+}
+
+.st-key-scenario_picker {
+    max-width: 29rem;
+}
+
+@media (max-width: 850px) {
+    [data-testid="stMainBlockContainer"] {
+        padding: 2rem 1rem 3rem;
+    }
+
+    .st-key-portal_nav [data-testid="stHorizontalBlock"],
+    .st-key-workspace_metrics [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap;
+    }
+
+    .st-key-portal_nav [data-testid="stColumn"],
+    .st-key-workspace_metrics [data-testid="stColumn"] {
+        min-width: 0;
+        width: auto;
+        flex: 1 1 42%;
+    }
+}

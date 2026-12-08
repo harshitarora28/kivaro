@@ -1,0 +1,53 @@
+{
+  "measured_utc": "2026-12-08T18:35:35.035646+00:00",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "method": "Local CPU. 5 warmups then 100 runs per case. Timed evidence extraction + memory build + local investigation. Excludes file loading, UI rendering and network.",
+  "training": "None",
+  "gpu": "None",
+  "cloud_measurements": "Not captured",
+  "scenarios": [
+    {
+      "scenario": "checkout-python",
+      "question": "Which Python version was production checkout running when it failed?",
+      "records": 11,
+      "median_ms": 0.9,
+      "p95_ms": 0.96,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "model_calls": 0,
+      "provider": "Local investigator",
+      "citations": [
+        "E10"
+      ]
+    },
+    {
+      "scenario": "search-node",
+      "question": "Which Node.js version was production search running during the latency spike?",
+      "records": 9,
+      "median_ms": 0.8,
+      "p95_ms": 0.86,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "model_calls": 0,
+      "provider": "Local investigator",
+      "citations": [
+        "S7"
+      ]
+    },
+    {
+      "scenario": "payments-postgres",
+      "question": "Which PostgreSQL version was production payments running when the errors began?",
+      "records": 7,
+      "median_ms": 0.55,
+      "p95_ms": 0.59,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "model_calls": 0,
+      "provider": "Local investigator",
+      "citations": [
+        "P5"
+      ]
+    }
+  ]
+}
