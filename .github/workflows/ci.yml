@@ -21,7 +21,7 @@ jobs:
           ruff check .
           ruff format --check .
       - name: Unit and integration tests
-        run: pytest
+        run: python -m pytest
       - name: Reproduce evaluation
         run: |
           python -m eval.run_eval --e2e
